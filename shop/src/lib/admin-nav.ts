@@ -16,6 +16,7 @@ export type AdminNavItem = {
 export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: '/admin', label: 'نیازمند توجه', icon: 'notifications', count: 'attention', exact: true },
   { href: '/admin/live-chat', label: 'پشتیبانی آنلاین', icon: 'support_agent', count: 'liveChat', support: true },
+  { href: '/admin/crm', label: 'مشتریان و CRM', icon: 'person' },
   { href: '/admin/orders', label: 'سفارش‌ها', icon: 'shopping_bag', count: 'attention', support: true },
   { href: '/admin/withdrawals', label: 'برداشت‌ها', icon: 'account_balance_wallet', count: 'withdrawals' },
   { href: '/admin/commissions', label: 'پورسانت‌ها', icon: 'trending_up', count: 'commissions' },

@@ -89,6 +89,12 @@ export default async function AdminPage() {
 
   const modules: QuickModule[] = [
     {
+      href: '/admin/crm',
+      title: 'مشتریان و CRM',
+      desc: 'مدیریت مشتریان عادی، کیف پول، همکاران و زیرمجموعه‌ها',
+      icon: 'person',
+    },
+    {
       href: '/admin/live-chat',
       title: 'پشتیبانی آنلاین',
       desc: 'گفتگوی زنده با مشتریان و پاسخ‌گویی سریع',

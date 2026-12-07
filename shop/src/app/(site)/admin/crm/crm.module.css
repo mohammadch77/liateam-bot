@@ -1,0 +1,630 @@
+/* Admin CRM & Affiliate Member CRM — Avina Design System (Desktop + Tablet + Mobile / iPhone 8) */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Header Card */
+.heroBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(135deg, var(--color-blush) 0%, #fcf7f8 55%, var(--color-white) 100%);
+  border: 1px solid var(--color-blush-2);
+}
+
+@media (max-width: 639px) {
+  .heroBar {
+    padding: 16px;
+    border-radius: var(--radius-lg);
+  }
+}
+
+.heroTitle {
+  font-size: clamp(19px, 2.3vw, 23px);
+  font-weight: 800;
+  color: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroSub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-ink-2);
+  line-height: 1.75;
+}
+
+/* KPI Grid */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 639px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+.kpiCard {
+  padding: 15px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kpiCardAccent {
+  background: linear-gradient(145deg, var(--color-primary) 0%, #611033 100%);
+  border-color: transparent;
+  color: var(--color-white);
+}
+
+.kpiLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.kpiCardAccent .kpiLabel {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.kpiValue {
+  font-size: clamp(17px, 2vw, 21px);
+  font-weight: 900;
+  color: var(--color-ink);
+  font-feature-settings: 'tnum';
+  line-height: 1.3;
+}
+
+.kpiCardAccent .kpiValue {
+  color: var(--color-white);
+}
+
+.kpiHint {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.kpiCardAccent .kpiHint {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 639px) {
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tabBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  color: var(--color-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.tabBtnActive {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+  box-shadow: 0 6px 16px -6px rgba(138, 28, 74, 0.55);
+}
+
+.tabCount {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(30, 27, 36, 0.07);
+  font-size: 11.5px;
+  font-feature-settings: 'tnum';
+}
+
+.tabBtnActive .tabCount {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--color-white);
+}
+
+/* Main Card Container */
+.panelBox {
+  padding: 20px;
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 639px) {
+  .panelBox {
+    padding: 14px;
+    border-radius: var(--radius-lg);
+  }
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.muted {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+
+/* Toolbar: search + filters + sort */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.toolbarLeft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.input,
+.select,
+.textarea {
+  padding: 9px 12px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-size: 13px;
+  outline: none;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-focus-field);
+}
+
+.searchField {
+  width: min(300px, 100%);
+  height: 40px;
+}
+
+.filterChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chipActive {
+  background: var(--color-blush);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* Responsive Customer / Affiliate Card Rows */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rowCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  transition: border-color var(--motion-fast), background var(--motion-fast);
+}
+
+.rowCard:hover {
+  border-color: var(--color-line-card-hover);
+  background: var(--color-white);
+}
+
+.personBlock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 210px;
+  flex: 1.2;
+}
+
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--color-blush);
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.avatarDark {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+.personInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.personNameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.personName {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.metricsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  flex: 1.5;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metricLabel {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.metricVal {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--color-ink);
+  font-feature-settings: 'tnum';
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Badges & Pills */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pillMuted { background: var(--color-surface-2); color: var(--color-ink-2); }
+.pillSuccess { background: var(--color-success-50); color: var(--color-success); }
+.pillBrand { background: var(--color-blush); color: var(--color-primary); border: 1px solid var(--color-blush-2); }
+.pillWarning { background: var(--color-warning-50); color: var(--color-warning); }
+.pillDanger { background: var(--color-danger-50); color: var(--color-danger); }
+
+.tierBar {
+  width: 140px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.tierBarFill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: var(--radius-pill);
+}
+
+.actionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.actionLink:hover {
+  border-color: var(--color-primary);
+  background: var(--color-blush);
+  color: var(--color-primary);
+}
+
+.actionLinkPrimary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.actionLinkPrimary:hover {
+  background: var(--color-primary-hover);
+  color: var(--color-white);
+}
+
+/* 360° Customer Detail Two-Column Grid */
+.detailGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1023px) {
+  .detailGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.colStack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Wallet Adjustment Box */
+.walletHero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--color-blush) 0%, var(--color-white) 100%);
+  border: 1px solid var(--color-blush-2);
+}
+
+.walletForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+}
+
+.segGroup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.segBtn {
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-white);
+  color: var(--color-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.segCreditActive {
+  background: var(--color-success-50);
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.segDebitActive {
+  background: var(--color-danger-50);
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.ledgerList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ledgerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-soft);
+  font-size: 12.5px;
+}
+
+.amountPos { color: var(--color-success); font-weight: 800; font-feature-settings: 'tnum'; }
+.amountNeg { color: var(--color-danger); font-weight: 800; font-feature-settings: 'tnum'; }
+
+/* Tag chips */
+.tagsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tagChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: var(--color-blush);
+  color: var(--color-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.tagRemove {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-weight: 800;
+}
+
+/* CRM Notes timeline */
+.notesList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.noteCard {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.noteHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.noteBody {
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--color-ink);
+  white-space: pre-wrap;
+}
+
+/* Drawer / Modal overlay for Affiliate CRM sub-customer 360° */
+.drawerOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(30, 27, 36, 0.45);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.drawerSheet {
+  width: min(560px, 100vw);
+  height: 100dvh;
+  background: var(--color-white);
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--shadow-lg);
+}
+
+@media (max-width: 639px) {
+  .drawerSheet {
+    padding: 14px;
+  }
+}
+
+.emptyState {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}

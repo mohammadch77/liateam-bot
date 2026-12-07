@@ -137,7 +137,10 @@ export default async function AffiliateDashboard() {
           </section>
 
           <div className={s.btnRow}>
-            <Button href="/account/affiliate/commissions">پورسانت‌ها و گزارش</Button>
+            <Button href="/account/affiliate/crm">CRM و رصد مشتریان من</Button>
+            <Button href="/account/affiliate/commissions" variant="outline">
+              پورسانت‌ها و گزارش
+            </Button>
             <Button href="/account/affiliate/network" variant="outline">
               افراد معرفی‌شده
             </Button>
