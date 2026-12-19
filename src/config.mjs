@@ -39,6 +39,9 @@ export const config = {
   // Messenger bots are switched on/off from the dashboard; tokens live only in .env.
   telegramEnabled: false,
   baleEnabled: false,
+  // When true (default), sync/catalog notifications are consolidated into the single daily report (9 AM Tehran);
+  // shop purchase notifications & Liateam payment links still arrive immediately in Telegram/Bale.
+  syncDailyReportOnly: env.SYNC_DAILY_REPORT_ONLY !== '0',
   // Order reminders stay silent in these Tehran hours ("1-7" = 01:00–06:59). The sync's own night sleep is the
   // window schedule (scheduler.mjs). At least minGapMinutes between any two sync runs (manual ones included).
   quietHours: env.QUIET_HOURS ?? '1-7',

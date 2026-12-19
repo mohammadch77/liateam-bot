@@ -18,7 +18,7 @@ import { openPool, applySettings, setStatus } from './db.mjs';
 import { inQuietHours } from './schedule.mjs';
 import { AuthError } from './auth.mjs';
 import * as L from './liateam-api.mjs';
-import { assessPlacement, botWalletApplies, originOf, toleranceFrom } from './order-guard.mjs';
+import { assessPlacement, botWalletApplies, fa2en, formatOrderCustomerSummary, originOf, toleranceFrom } from './order-guard.mjs';
 
 const REVIEW_TTL_MS = 15 * 60_000;      // a review is valid this long for creating an order
 const REMIND_AFTER_MS = 2 * 3600_000;   // queued this long -> remind admins (outside quiet hours)
@@ -159,13 +159,13 @@ async function create(payload, requestedBy) {
   const c = payload.customer ?? {}, a = payload.address ?? {};
   const customer = {
     first_name: text(c.first_name, 'نام', 60), last_name: text(c.last_name, 'نام خانوادگی', 60),
-    mobile: text(c.mobile, 'موبایل', 11),
+    mobile: text(fa2en(c.mobile), 'موبایل', 11),
   };
   if (!/^09\d{9}$/.test(customer.mobile)) throw new InputError('موبایل باید ۱۱ رقم و با ۰۹ شروع شود');
   const address = {
     province_id: int(a.province_id, 'استان'), city_id: int(a.city_id, 'شهر'),
-    postal_code: text(a.postal_code, 'کد پستی', 10), address: text(a.address, 'آدرس', 400),
-    plate: text(a.plate, 'پلاک', 20), unit: String(a.unit ?? '').trim().slice(0, 20),
+    postal_code: text(fa2en(a.postal_code), 'کد پستی', 10), address: text(a.address, 'آدرس', 400),
+    plate: text(fa2en(a.plate), 'پلاک', 20), unit: fa2en(String(a.unit ?? '').trim()).slice(0, 20),
   };
   if (!/^\d{10}$/.test(address.postal_code)) throw new InputError('کد پستی باید ۱۰ رقم باشد');
   const origin = originOf(requestedBy);
@@ -210,8 +210,23 @@ async function create(payload, requestedBy) {
     await client.query('COMMIT');
 
     const lines = r.items.filter((i) => i.quantity > 0).map((i) => `• ${i.name} × ${i.quantity}${i.limited ? ' ⚡️' : ''}`);
-    await event(order.id, 'new', [`🛒 سفارش جدید #${order.id}${r.urgent ? ' · ⚡️ فوری (موجودی محدود)' : ''}`,
-      ...lines, `مبلغ مشتری: ${toman(r.total)} (ارسال ${toman(r.shipping.price)})`].join('\n'), { urgent: r.urgent, requested_by: requestedBy });
+    const customerBlock = formatOrderCustomerSummary({
+      customer_first_name: customer.first_name,
+      customer_last_name: customer.last_name,
+      customer_mobile: customer.mobile,
+      address: address.address,
+      plate: address.plate,
+      unit: address.unit,
+      postal_code: address.postal_code,
+    });
+    await event(order.id, 'new', [
+      `🛒 خرید جدید در سایت ثبت شد · سفارش #${order.id}${r.urgent ? ' · ⚡️ فوری (موجودی محدود)' : ''}`,
+      '━━━━━━━━━━━━',
+      customerBlock,
+      '━━━━━━━━━━━━',
+      ...lines,
+      `💰 جمع پرداختی مشتری: ${toman(r.total)} (ارسال ${toman(r.shipping.price)})`,
+    ].join('\n'), { urgent: r.urgent, requested_by: requestedBy });
     log.info(`orders: #${order.id} queued (${r.items.length} items)`);
     return { order_id: order.id, status: 'queued', total: r.total };
   } catch (e) {
@@ -308,9 +323,13 @@ async function place(payload, requestedBy) {
     if (!payment) throw new L.LiateamError('هیچ درگاه پرداختی در لیاتیم نیست');
 
     await pause();
+    const cleanMobile = fa2en(order.customer_mobile);
+    const cleanPostal = fa2en(order.postal_code);
+    const cleanPlate = fa2en(order.plate);
+    const cleanUnit = fa2en(order.unit ?? '');
     const addr = await L.addAddress({
-      title: `سفارش ${orderId}`, mobile: order.customer_mobile, first_name: order.customer_first_name, last_name: order.customer_last_name,
-      province_id: order.province_id, city_id: order.city_id, postal_code: order.postal_code, plate: order.plate, unit: order.unit, address: order.address,
+      title: `سفارش ${orderId}`, mobile: cleanMobile, first_name: order.customer_first_name, last_name: order.customer_last_name,
+      province_id: order.province_id, city_id: order.city_id, postal_code: cleanPostal, plate: cleanPlate, unit: cleanUnit, address: order.address,
     });
     addressId = addr.id;
     if (!addr.canPost) throw new L.LiateamError('لیاتیم ارسال پستی به این آدرس را قبول نمی‌کند');
@@ -319,7 +338,7 @@ async function place(payload, requestedBy) {
       product_groups: toPlace.map((i) => ({ code: i.product_id, count: i.quantity })),
       exam_id: null, warehouse_code: ship.warehouse_code, address_id: addressId, send_type_id: (shipNow ?? ship).send_type_id,
       delivery_date: null, shift: null,
-      receivers: [{ first_name: order.customer_first_name, last_name: order.customer_last_name, mobile: order.customer_mobile }],
+      receivers: [{ first_name: order.customer_first_name, last_name: order.customer_last_name, mobile: cleanMobile }],
       total_payable_price: total, payment_id: payment.id, description: null,
     };
 
@@ -366,10 +385,16 @@ async function place(payload, requestedBy) {
                 payment_url = $5, placed_at = now(), placed_by = $6 WHERE id = $1`, [orderId, String(code), addressId, total, url, requestedBy]);
 
     const margin = paidByCustomer - total;
-    await event(orderId, 'placed', [`✅ سفارش #${orderId} در لیاتیم ثبت شد (کد ${code})`,
-      `مبلغ پرداخت به لیاتیم: ${toman(total)}`, margin < 0 ? `⚠️ ضرر این سفارش: ${toman(-margin)} (قیمت لیاتیم بالا رفته)` : `سود: ${toman(margin)}`,
+    await event(orderId, 'placed', [
+      `✅ سفارش #${orderId} در سایت اصلی لیاتیم ثبت شد (کد لیاتیم: ${code})`,
+      '━━━━━━━━━━━━',
+      formatOrderCustomerSummary(order),
+      '━━━━━━━━━━━━',
+      `💳 مبلغ پرداخت نهایی به لیاتیم: ${toman(total)}`,
+      margin < 0 ? `⚠️ ضرر این سفارش: ${toman(-margin)} (قیمت لیاتیم بالا رفته)` : `📈 سود خالص تقریبی: ${toman(margin)}`,
       ...(refunds.length ? [`↩️ ${refunds.length} قلم ناموجود بود و مبلغش به کیف پول مشتری برگشت`] : []),
-      '⏳ لیاتیم سفارش پرداخت‌نشده را حدود ۲۰ دقیقه بعد لغو می‌کند.'].join('\n'), { payment_url: url, code: String(code), total });
+      '⏳ سفارش تا مرحله پرداخت نهایی آماده است؛ لیاتیم سفارش پرداخت‌نشده را حدود ۲۰ دقیقه بعد لغو می‌کند.',
+    ].join('\n'), { payment_url: url, code: String(code), total });
     log.info(`orders: #${orderId} placed at Liateam (${code})`);
     return { order_id: orderId, status: 'awaiting_payment', payment_url: url, code: String(code), total };
   } catch (e) {
@@ -477,13 +502,14 @@ async function track() {
     await sleep(1500 + Math.random() * 2000);
   }
 
-  // Remind admins about orders waiting in the queue (not at night).
-  if (!inQuietHours(config.quietHours)) {
+  // Remind admins about recent orders waiting in the queue (not at night; skip stale orders older than 24h to avoid spam).
+  if (!inQuietHours(config.quietHours) && !config.syncDailyReportOnly) {
     const waiting = await q(`SELECT id, urgent, created_at FROM shop_orders WHERE status = 'queued'
+        AND created_at > now() - interval '24 hours'
         AND created_at < now() - $1::interval AND (reminded_at IS NULL OR reminded_at < now() - $1::interval)`, [`${REMIND_AFTER_MS / 1000} seconds`]);
     for (const o of waiting) {
       await q('UPDATE shop_orders SET reminded_at = now() WHERE id = $1', [o.id]);
-      await event(o.id, 'reminder', `⏰ سفارش #${o.id}${o.urgent ? ' (⚡️ فوری)' : ''} هنوز در صف ثبت است. مشتری پرداخت کرده؛ لطفاً «ثبت و پرداخت» را بزنید.`);
+      await event(o.id, 'reminder', `⏰ سفارش #${o.id}${o.urgent ? ' (⚡️ فوری)' : ''} هنوز در صف ثبت است. مشتری پرداخت کرده؛ لطفاً «ثبت در لیاتیم و دریافت لینک پرداخت» را بزنید.`);
     }
   }
 }

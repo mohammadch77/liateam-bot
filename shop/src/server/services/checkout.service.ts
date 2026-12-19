@@ -134,7 +134,10 @@ const toLineView = (l: PricedLine, v: ReviewVerdict['lines'][number]): CheckoutL
 async function expandCartItemsForReview(
   items: readonly PricedLine[],
 ): Promise<Array<{ productId: number; quantity: number }>> {
-  const result: Array<{ productId: number; quantity: number }> = [];
+  const byProductId = new Map<number, number>();
+  const addQty = (productId: number, quantity: number) => {
+    byProductId.set(productId, (byProductId.get(productId) ?? 0) + quantity);
+  };
   for (const item of items) {
     if (item.productId < 0) {
       const packId = Math.abs(item.productId);
@@ -142,15 +145,15 @@ async function expandCartItemsForReview(
       if (pack) {
         for (const step of pack.pack.steps) {
           if (step.product) {
-            result.push({ productId: step.product.id, quantity: item.quantity });
+            addQty(step.product.id, item.quantity);
           }
         }
       }
     } else {
-      result.push({ productId: item.productId, quantity: item.quantity });
+      addQty(item.productId, item.quantity);
     }
   }
-  return result;
+  return [...byProductId.entries()].map(([productId, quantity]) => ({ productId, quantity }));
 }
 
 async function prepareReviewForCart(
@@ -162,7 +165,8 @@ async function prepareReviewForCart(
 
   const packItems: ReviewResult['items'] = [];
   const reviewById = new Map(review.items.map((i) => [i.product_id, i]));
-  const usedProductIds = new Set<number>();
+  const standaloneIds = new Set(items.filter((i) => i.productId > 0).map((i) => i.productId));
+  const usedOnlyByPacks = new Set<number>();
 
   for (const item of items) {
     if (item.productId < 0) {
@@ -172,7 +176,7 @@ async function prepareReviewForCart(
         let allOk = true;
         for (const step of pack.pack.steps) {
           if (!step.product) continue;
-          usedProductIds.add(step.product.id);
+          if (!standaloneIds.has(step.product.id)) usedOnlyByPacks.add(step.product.id);
           const revItem = reviewById.get(step.product.id);
           if (!revItem || revItem.status !== 'ok' || revItem.quantity < item.quantity) {
             allOk = false;
@@ -193,10 +197,28 @@ async function prepareReviewForCart(
     }
   }
 
-  const normalItems = review.items.filter((i) => !usedProductIds.has(i.product_id));
+  const standaloneItems = items
+    .filter((i) => i.productId > 0)
+    .flatMap((i) => {
+      const rev = reviewById.get(i.productId);
+      if (!rev) return [];
+      const qty = Math.min(i.quantity, rev.quantity);
+      return [
+        {
+          ...rev,
+          requested: i.quantity,
+          quantity: qty,
+          status: qty >= i.quantity && rev.status === 'ok' ? ('ok' as const) : rev.status,
+          line_total: (rev.unit_price ?? i.unitListPrice) * qty,
+        },
+      ];
+    });
+  const unmatchedNormal = review.items.filter(
+    (i) => !usedOnlyByPacks.has(i.product_id) && !standaloneIds.has(i.product_id),
+  );
   return {
     ...review,
-    items: [...normalItems, ...packItems],
+    items: [...standaloneItems, ...unmatchedNormal, ...packItems],
   };
 }
 

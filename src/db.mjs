@@ -685,6 +685,8 @@ export const SETTING_KEYS = {
   priceJumpLimit: (v) => typeof v === 'number' && v > 0 && v <= 10,
   telegramEnabled: (v) => typeof v === 'boolean',
   baleEnabled: (v) => typeof v === 'boolean',
+  // Silence per-sync/catalog alerts and send only one daily summary report (shop orders still notify immediately).
+  syncDailyReportOnly: (v) => typeof v === 'boolean',
   // Orders: true = every step runs except the final POST /order/orders (default until switched off).
   ordersDryRun: (v) => typeof v === 'boolean',
   // At or below this live stock an item is "limited" and its order is flagged urgent (never hidden).

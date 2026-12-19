@@ -146,6 +146,8 @@ async function place(order: OrderRow): Promise<void> {
   if (order.status !== 'queued' || order.bot_order_id === null) return;
   const events = await orderRepository.events(order.id);
   if (events.some((e) => e.kind === 'place_requested')) return;
+  // Never auto-place historical stuck orders silently when auto-place is later turned on; an operator can still place them manually.
+  if (events.some((e) => e.kind === 'stuck_alert')) return;
   const settings = await orderSettingsService.get();
   const plan = placementPlan(settings, new Date());
   if (plan !== 'place_now') {

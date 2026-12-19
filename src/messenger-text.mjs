@@ -72,3 +72,48 @@ export const FAILURE = {
 };
 
 export const clip = (s, max = 3900) => (s.length > max ? s.slice(0, max - 20) + '\n…' : s);
+
+/** Formats the single daily summary sent to Telegram / Bale (sync health + catalog changes + 24h shop orders). */
+export function formatDailyReport({ runs, kinds, cat, orders, st, good, stale = false, now = new Date() }) {
+  const changes = (kinds || [])
+    .filter((k) => KIND[k.kind])
+    .map((k) => `${KIND[k.kind].icon} ${KIND[k.kind].label}: ${num(k.n)}`);
+  const okCount = Number(runs?.ok ?? 0);
+  const warnCount = Number(runs?.warning ?? 0);
+  const failCount = Number(runs?.failed ?? 0);
+  const healthy = failCount === 0 && okCount + warnCount > 0 && !stale;
+  const healthLine = stale
+    ? '⏰ هشدار: همگام‌سازی بیش از ۳ ساعت عقب افتاده است!'
+    : healthy
+      ? '✅ همگام‌سازی سالم و منظم است.'
+      : okCount + warnCount === 0
+        ? '🚨 در ۲۴ ساعت گذشته هیچ اجرای موفقی نبوده است!'
+        : '⚠️ در ۲۴ ساعت گذشته اجرای ناموفق داشتیم.';
+
+  const orderTotal = Number(orders?.total_count ?? 0);
+  const orderSales = Number(orders?.total_amount ?? 0);
+  const orderLines =
+    orderTotal > 0
+      ? [
+          `🛒 سفارش‌های ۲۴ ساعت گذشته: ${num(orderTotal)} سفارش · جمع ${toman(orderSales)} تومان`,
+          `   • در انتظار پرداخت لیاتیم: ${num(orders.awaiting_payment ?? 0)} · پرداخت‌شده: ${num(orders.supplier_paid ?? 0)} · ارسال‌شده: ${num(orders.sent ?? 0)}`,
+          ...(Number(orders.needs_review ?? 0) > 0 ? [`   • 🛑 نیازمند بررسی: ${num(orders.needs_review)}`] : []),
+          ...(Number(orders.queued ?? 0) > 0 ? [`   • ⏳ در صف ثبت: ${num(orders.queued)}`] : []),
+        ]
+      : ['🛒 در ۲۴ ساعت گذشته سفارش جدیدی ثبت نشده است.'];
+
+  return [
+    `☀️ گزارش روزانه‌ی سامانه · ${now.toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'medium' })}`,
+    LINE,
+    healthLine,
+    `🔄 اجراهای همگام‌سازی (۲۴ ساعت): ${num(okCount)} موفق · ${num(warnCount)} با هشدار · ${num(failCount)} ناموفق`,
+    `🗂 آخرین همگام‌سازی موفق: ${good ? ago(good.started_at, now.getTime()) : '—'}`,
+    `🔐 اتصال به لیاتیم: ${st?.session?.ok === false ? '❌ نیاز به بررسی' : 'برقرار'}`,
+    LINE,
+    ...orderLines,
+    LINE,
+    changes.length ? `🔔 تغییرات ۲۴ ساعت محصولات:\n${changes.join('\n')}` : '🔔 در ۲۴ ساعت گذشته تغییری در محصولات نبود.',
+    LINE,
+    `📦 قابل‌فروش: ${num(cat?.sellable)} از ${num(cat?.total)} · 🔴 ناموجود: ${num(cat?.out)} · 🟠 کم‌موجودی: ${num(cat?.low)}`,
+  ].join('\n');
+}

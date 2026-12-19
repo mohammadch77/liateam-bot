@@ -8,6 +8,22 @@
 
 export const DEFAULT_TOLERANCE = 10; // TOMAN
 
+/** Converts Persian (۰-۹) and Arabic-Indic (٠-٩) digits to ASCII 0-9. */
+export const fa2en = (s) =>
+  String(s ?? '').replace(/[۰-۹٠-٩]/g, (d) => String(d.charCodeAt(0) - (d >= '۰' ? 1776 : 1632)));
+
+/** Formats full customer + shipping details for Telegram/Bale order notifications. */
+export function formatOrderCustomerSummary(o) {
+  const fullName = `${o.customer_first_name ?? ''} ${o.customer_last_name ?? ''}`.trim() || '—';
+  const unitPart = o.unit ? `، واحد ${o.unit}` : '';
+  return [
+    `👤 مشتری: ${fullName}`,
+    `📱 موبایل: ${o.customer_mobile}`,
+    `📍 آدرس: ${o.address} · پلاک ${o.plate}${unitPart}`,
+    `📮 کد پستی: ${o.postal_code}`,
+  ].join('\n');
+}
+
 /** 'shop' for jobs from the shop site (requested_by = 'shop'), 'bot' for everything else. */
 export const originOf = (requestedBy) => (requestedBy === 'shop' ? 'shop' : 'bot');
 

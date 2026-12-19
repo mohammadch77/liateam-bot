@@ -506,29 +506,34 @@ async function notifyRuns(cursor) {
   const runs = await q('SELECT * FROM sync_runs WHERE id > $1 ORDER BY id', [cursor.runs_id]);
   for (const run of runs) {
     cursor.runs_id = run.id;
-    const alerts = (await q('SELECT message FROM sync_alerts WHERE run_id = $1 ORDER BY id', [run.id])).map((a) => a.message);
-    if (run.status === 'failed') {
-      await broadcast('errors', () => ({ text: [`🚨 اجرای ربات ناموفق بود · ${T.time(run.started_at)}`, T.LINE,
-        `علت: ${T.FAILURE[run.failure_kind] || T.FAILURE.error}`, ...alerts.slice(1, 5).map((a) => `• ${a}`), '',
-        'تا رفع مشکل، اطلاعات آخرین اجرای موفق نمایش داده می‌شود و چیزی خراب نشده است.'].join('\n') }));
-    } else if (run.status === 'warning') {
-      await broadcast('errors', () => ({ text: [`⚠️ هشدار در اجرای ربات · ${T.time(run.started_at)}`, T.LINE, ...alerts.slice(0, 10)].join('\n') }));
-    } else if (cursor.last_status === 'failed') {
-      await broadcast('errors', () => ({ text: `✅ ربات دوباره سالم است و اطلاعات به‌روز شد (${T.time(run.started_at)}).` }));
+    if (!config.syncDailyReportOnly) {
+      const alerts = (await q('SELECT message FROM sync_alerts WHERE run_id = $1 ORDER BY id', [run.id])).map((a) => a.message);
+      if (run.status === 'failed') {
+        await broadcast('errors', () => ({ text: [`🚨 اجرای ربات ناموفق بود · ${T.time(run.started_at)}`, T.LINE,
+          `علت: ${T.FAILURE[run.failure_kind] || T.FAILURE.error}`, ...alerts.slice(1, 5).map((a) => `• ${a}`), '',
+          'تا رفع مشکل، اطلاعات آخرین اجرای موفق نمایش داده می‌شود و چیزی خراب نشده است.'].join('\n') }));
+      } else if (run.status === 'warning') {
+        await broadcast('errors', () => ({ text: [`⚠️ هشدار در اجرای ربات · ${T.time(run.started_at)}`, T.LINE, ...alerts.slice(0, 10)].join('\n') }));
+      } else if (cursor.last_status === 'failed') {
+        await broadcast('errors', () => ({ text: `✅ ربات دوباره سالم است و اطلاعات به‌روز شد (${T.time(run.started_at)}).` }));
+      }
     }
     cursor.last_status = run.status;
   }
 }
 
-// Change announcements (change_events): one message per batch, not one per change. A batch waits 2 minutes so a
-// run's changes arrive together; at most NOTIFY_MAX_PER_HOUR batches an hour — beyond that they wait and join the
-// next one. Each person gets the groups they switched on (price, stock, catalog, content, errors).
+// Change announcements (change_events): when syncDailyReportOnly is enabled, mark events handled silently
+// so all sync activity is summarized once a day in dailyReport() instead of spamming chats.
 const NOTIFY_MAX_PER_HOUR = Number(process.env.NOTIFY_MAX_PER_HOUR || 6);
 async function notifyChanges(cursor) {
   const pending = await q(
     `SELECT id, occurred_at, event_type, summary_fa FROM change_events
       WHERE notified_at IS NULL AND occurred_at < now() - interval '2 minutes' ORDER BY id LIMIT 5000`);
   if (!pending.length) return;
+  if (config.syncDailyReportOnly) {
+    await q('UPDATE change_events SET notified_at = now() WHERE id = ANY ($1)', [pending.map((e) => e.id)]);
+    return;
+  }
   cursor.batches = (cursor.batches ?? []).filter((t) => Date.now() - t < 3600_000);
   if (cursor.batches.length >= NOTIFY_MAX_PER_HOUR) return;
   const platforms = Object.keys(clients).filter(enabled);
@@ -581,7 +586,9 @@ async function notifyStale(cursor) {
   const stale = !st.worker?.paused && !!next && Date.now() > new Date(next).getTime() + 3 * 3600_000;
   if (stale && !cursor.stale_alerted) {
     cursor.stale_alerted = true;
-    await broadcast('errors', () => ({ text: `⏰ اطلاعات قیمت‌ها قدیمی شده است\nآخرین به‌روزرسانی موفق: ${T.ago(good.started_at)}.\nاحتمالاً سرویس زمان‌بندی روی سرور متوقف شده است.` }));
+    if (!config.syncDailyReportOnly) {
+      await broadcast('errors', () => ({ text: `⏰ اطلاعات قیمت‌ها قدیمی شده است\nآخرین به‌روزرسانی موفق: ${T.ago(good.started_at)}.\nاحتمالاً سرویس زمان‌بندی روی سرور متوقف شده است.` }));
+    }
   } else if (!stale && cursor.stale_alerted) {
     cursor.stale_alerted = false;
   }
@@ -591,35 +598,31 @@ const DAILY_HOUR = 9; // Tehran
 const tehranDay = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
 const tehranHour = () => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tehran', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
 
-/** Once a day: a short health report. If it ever does not arrive, something is wrong with the server. */
+/** Once a day: a short health + catalog + 24h shop orders report. If it ever does not arrive, something is wrong with the server. */
 async function dailyReport(cursor) {
   if (tehranHour() < DAILY_HOUR || cursor.daily_date === tehranDay()) return;
   cursor.daily_date = tehranDay();
-  const [[runs], kinds, [cat], st, [good]] = await Promise.all([
+  const [[runs], kinds, [cat], [orders], st, [good]] = await Promise.all([
     q(`SELECT count(*) FILTER (WHERE status = 'ok')::int AS ok, count(*) FILTER (WHERE status = 'warning')::int AS warning,
               count(*) FILTER (WHERE status = 'failed')::int AS failed FROM sync_runs WHERE started_at > now() - interval '24 hours'`),
     q(`SELECT kind, count(*)::int AS n FROM product_events WHERE at > now() - interval '24 hours' GROUP BY kind`),
     q(`SELECT count(*) FILTER (WHERE is_sellable AND missing_since IS NULL)::int AS sellable, count(*)::int AS total,
               count(*) FILTER (WHERE is_sellable AND stock <= 0)::int AS out,
               count(*) FILTER (WHERE is_sellable AND stock > 0 AND stock < $1)::int AS low FROM supplier_products`, [LOW_STOCK]),
+    q(`SELECT count(*)::int AS total_count,
+              COALESCE(sum(items_total + shipping_price), 0)::bigint AS total_amount,
+              count(*) FILTER (WHERE status = 'queued')::int AS queued,
+              count(*) FILTER (WHERE status = 'awaiting_payment')::int AS awaiting_payment,
+              count(*) FILTER (WHERE status = 'supplier_paid')::int AS supplier_paid,
+              count(*) FILTER (WHERE status = 'sent')::int AS sent,
+              count(*) FILTER (WHERE status = 'needs_review')::int AS needs_review
+         FROM shop_orders WHERE created_at > now() - interval '24 hours'`),
     statusMap(),
     q(`SELECT started_at FROM sync_runs WHERE status IN ('ok','warning') ORDER BY started_at DESC LIMIT 1`),
   ]);
-  const changes = kinds.filter((k) => T.KIND[k.kind]).map((k) => `${T.KIND[k.kind].icon} ${T.KIND[k.kind].label}: ${T.num(k.n)}`);
-  const healthy = runs.failed === 0 && runs.ok + runs.warning > 0;
-  const text = [`☀️ گزارش روزانه‌ی لیاتیم · ${new Date().toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'medium' })}`, T.LINE,
-    healthy ? '✅ همه‌چیز سالم است.' : runs.ok + runs.warning === 0 ? '🚨 در ۲۴ ساعت گذشته هیچ اجرای موفقی نبوده است!' : '⚠️ در ۲۴ ساعت گذشته اجرای ناموفق داشتیم.',
-    `🔄 اجراها (۲۴ ساعت): ${T.num(runs.ok)} موفق · ${T.num(runs.warning)} با هشدار · ${T.num(runs.failed)} ناموفق`,
-    `🗂 آخرین به‌روزرسانی موفق: ${good ? T.ago(good.started_at) : '—'}`,
-    `🔐 ورود به لیاتیم: ${st.session?.ok === false ? '❌ نیاز به بررسی' : 'برقرار'}`,
-    st.crosscheck?.checked?.length
-      ? `🔍 بررسی دوطرفه‌ی قیمت: ${T.num(st.crosscheck.checked.length)} محصول با صفحه‌ی خودشان مقایسه شد — ${st.crosscheck.mismatched?.length ? `⚠️ ${T.num(st.crosscheck.mismatched.length)} مورد فرق داشت` : 'همه درست'}`
-      : '🔍 بررسی دوطرفه‌ی قیمت: هنوز انجام نشده',
-    T.LINE,
-    changes.length ? `🔔 تغییرات ۲۴ ساعت:\n${changes.join('\n')}` : '🔔 در ۲۴ ساعت گذشته تغییری در محصولات نبود.',
-    T.LINE,
-    `📦 قابل‌فروش: ${T.num(cat.sellable)} از ${T.num(cat.total)} · 🔴 ناموجود: ${T.num(cat.out)} · 🟠 رو به اتمام: ${T.num(cat.low)}`,
-  ].join('\n');
+  const next = st.worker?.next_run_at?.catalog;
+  const stale = !st.worker?.paused && !!next && Date.now() > new Date(next).getTime() + 3 * 3600_000;
+  const text = T.formatDailyReport({ runs, kinds, cat, orders, st, good, stale });
   await broadcast('daily', () => ({ text, extra: { reply_markup: inline([[{ text: '📊 وضعیت', callback_data: 'st' }, { text: '🔔 تغییرات', callback_data: 'ch:0' }]]) } }));
 }
 
@@ -627,12 +630,13 @@ async function dailyReport(cursor) {
 async function auditReport() {
   const st = await statusMap();
   if (!st.audit?.complete || st.audit.reported) return;
+  await setStatus(pool, 'audit', { ...st.audit, reported: true });
+  if (config.syncDailyReportOnly) return;
   const [[r]] = await Promise.all([q(`SELECT count(*)::int AS total,
       count(*) FILTER (WHERE array_length(prices, 1) > 1)::int AS multi,
       count(*) FILTER (WHERE array_length(missing_variants, 1) > 0)::int AS missing,
       count(*) FILTER (WHERE price_matches = false)::int AS mismatch FROM product_audit WHERE ok`)]);
   const clean = !r.multi && !r.missing && !r.mismatch;
-  await setStatus(pool, 'audit', { ...st.audit, reported: true });
   await broadcast('errors', () => ({ text: [
     '🔎 بازبینی کامل محصولات تمام شد', T.LINE,
     `صفحه‌ی همه‌ی ${T.num(r.total)} محصول یک‌بار جداگانه بررسی شد.`,
@@ -687,6 +691,7 @@ async function notifyAdminActions(cursor) {
   const actions = await q('SELECT * FROM settings_audit WHERE id > $1 ORDER BY id', [cursor.audit_id]);
   if (!actions.length) return;
   cursor.audit_id = actions.at(-1).id;
+  if (config.syncDailyReportOnly) return;
   const platforms = Object.keys(clients).filter(enabled);
   if (!platforms.length) return;
   const admins = await q(`SELECT * FROM messenger_chats WHERE role = 'admin' AND notify AND platform = ANY($1)`, [platforms]);
@@ -701,8 +706,8 @@ ${T.time(a.at)}`;
 }
 
 // ---------------------------------------------------------------- shop orders (written by src/orders.mjs)
-// Events go to admins only (they contain customer orders and our margin). A new or waiting order
-// carries the «ثبت و پرداخت» button; a placed one carries the Liateam payment link.
+// Events go to admins immediately (customer orders, Liateam placement & payment link).
+// In daily-report-only mode, standalone catalog price-drift notices (order_id IS NULL) are muted.
 const ORDER_PLACE_KINDS = new Set(['new', 'reminder', 'canceled', 'needs_review']);
 async function notifyShopOrders() {
   // Claim atomically: the 30 s loop and LISTEN may run this at the same time.
@@ -715,11 +720,12 @@ async function notifyShopOrders() {
   const platforms = Object.keys(clients).filter(enabled);
   const admins = platforms.length ? await q(`SELECT * FROM messenger_chats WHERE role = 'admin' AND platform = ANY($1)`, [platforms]) : [];
   for (const e of events) {
+    if (config.syncDailyReportOnly && e.kind === 'price' && !e.order_id) continue;
     let rows = [];
     if (e.order_id && ORDER_PLACE_KINDS.has(e.kind) && ['queued', 'needs_review'].includes(e.order_status)) {
-      rows = [[{ text: '✅ ثبت و پرداخت', callback_data: `op:${e.order_id}` }]];
+      rows = [[{ text: '✅ ثبت در لیاتیم و دریافت لینک پرداخت', callback_data: `op:${e.order_id}` }]];
     } else if (e.kind === 'placed' && e.data?.payment_url) {
-      rows = [[{ text: '💳 پرداخت در لیاتیم', url: e.data.payment_url }]];
+      rows = [[{ text: '💳 پرداخت نهایی در لیاتیم', url: e.data.payment_url }]];
     }
     for (const chat of admins) {
       const client = clients[chat.platform];
