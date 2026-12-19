@@ -31,6 +31,20 @@ import {
 } from '@/server/repositories/live-chat.repository';
 import { auditRepository } from '@/server/repositories/audit.repository';
 import { getCurrentUser, hasRole, type CurrentUser } from '@/server/services/session.service';
+import { createTtlCache } from '@/server/ttl-cache';
+
+const widgetSharedCache = createTtlCache(
+  15_000,
+  async () => {
+    const [settings, preChatFields, operatorOnline] = await Promise.all([
+      liveChatRepository.getSettings(),
+      liveChatRepository.getPreChatFields(),
+      liveChatRepository.anyOperatorOnline(),
+    ]);
+    return { settings, preChatFields, operatorOnline };
+  },
+  { invalidateOnDataChange: false },
+);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -53,12 +67,10 @@ export const liveChatService = {
   // ═══════════════════════════════════════════════════════════════════════════
 
   async widgetConfig() {
-    const [settings, preChatFields, operatorOnline] = await Promise.all([
-      liveChatRepository.getSettings(),
-      liveChatRepository.getPreChatFields(),
-      liveChatRepository.anyOperatorOnline(),
+    const [{ settings, preChatFields, operatorOnline }, user] = await Promise.all([
+      widgetSharedCache.get(),
+      getCurrentUser(),
     ]);
-    const user = await getCurrentUser();
     return {
       settings,
       preChatFields,
@@ -693,6 +705,7 @@ export const liveChatService = {
       })
       .catch(() => {});
 
+    widgetSharedCache.clear();
     return result;
   },
 

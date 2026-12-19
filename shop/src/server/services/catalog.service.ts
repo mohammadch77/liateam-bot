@@ -28,6 +28,7 @@ import {
 } from '@/server/repositories/catalog.repository';
 import { reviewRepository, type SiteReviewRow } from '@/server/repositories/review.repository';
 import { pricingService, type Offer } from '@/server/services/pricing.service';
+import { createKeyedTtlCache, createTtlCache } from '@/server/ttl-cache';
 import type { ProductCardData, StockState } from '@/ui';
 
 /** Catalog display policy. */
@@ -408,9 +409,13 @@ const toCategory = (c: CategoryRow): Category => ({
   href: categoryPath(c.code, clean(c.name)),
 });
 
-async function categoryNames(): Promise<{ list: Category[]; names: Map<number, string> }> {
+const categoryNamesCache = createTtlCache(60_000, async (): Promise<{ list: Category[]; names: Map<number, string> }> => {
   const list = (await catalogRepository.listCategories()).map(toCategory);
   return { list, names: new Map(list.map((c) => [c.code, c.name])) };
+});
+
+function categoryNames(): Promise<{ list: Category[]; names: Map<number, string> }> {
+  return categoryNamesCache.get();
 }
 
 async function listing(
@@ -502,8 +507,8 @@ export type BrandView = {
 
 const BRAND_LOGO = /^https:\/\/s3\.liateam\.ir\/[\w/.%-]+\.(?:svg|png|jpe?g|webp)$/i;
 
-/** Brands with something to sell, in Liateam's order (one query per request). */
-const brandList = cache(async (): Promise<BrandView[]> =>
+/** Brands with something to sell, in Liateam's order (coalesced 60s TTL cache, dropped on dataChanged). */
+const brandListCache = createTtlCache(60_000, async (): Promise<BrandView[]> =>
   (await catalogRepository.listBrands()).map((b) => ({
     code: b.code,
     name: clean(b.name),
@@ -516,6 +521,7 @@ const brandList = cache(async (): Promise<BrandView[]> =>
     thumbs: b.image_urls ?? [],
   })),
 );
+const brandList = (): Promise<BrandView[]> => brandListCache.get();
 
 export type HeroSlide = {
   href: string;
@@ -599,33 +605,123 @@ async function relatedProducts(
   return out;
 }
 
+const homeCache = createTtlCache(30_000, async () => {
+  const [{ list }, inStock, heroSlides, offers] = await Promise.all([
+    categoryNames(),
+    // the static hero's product (when Liateam's slides are unavailable)
+    catalogRepository.listProducts({ sort: 'price_desc', limit: 10, offset: 0, inStockOnly: true }),
+    loadHeroSlides(),
+    pricingService.offers(),
+  ]);
+  const names = new Map(list.map((c) => [c.code, c.name]));
+  const topCategories = list.filter((c) => c.parentCode === null || !names.has(c.parentCode)).slice(0, 8);
+  const [covers, rail, campaign] = await Promise.all([
+    catalogRepository.categoryCovers(topCategories.map((c) => c.code)),
+    catalogService.offers({ sort: 'discount', page: 1, limit: 8 }),
+    pricingService.campaign(),
+  ]);
+  return {
+    offers: rail.items,
+    offersCampaign: campaign ? { title: campaign.title, endsAt: campaign.ends_at.toISOString() } : null,
+    categories: topCategories.map((c) => ({ ...c, imageUrl: covers.get(c.code) ?? null })),
+    featuredHero: inStock.rows.find((r) => r.image_url) ?? null,
+    /** the hero chip's price: discounted like everywhere else */
+    featuredHeroPrice: ((h) => (h ? (offers.get(h.id)?.final ?? h.price) : 0))(
+      inStock.rows.find((r) => r.image_url),
+    ),
+    heroSlides,
+  };
+});
+
+const menuCache = createTtlCache(60_000, async (): Promise<Array<Category & { children: Category[]; imageUrl: string | null }>> => {
+  const { list } = await categoryNames();
+  const roots = list.filter((c) => c.parentCode === null);
+  const covers = await catalogRepository.categoryCovers(roots.map((c) => c.code));
+  return roots.map((r) => ({
+    ...r,
+    children: list.filter((c) => c.parentCode === r.code),
+    imageUrl: covers.get(r.code) ?? null,
+  }));
+});
+
+const suggestCache = createKeyedTtlCache<Suggestions>(20_000, 200, async (q: string) => {
+  const terms = await searchTerms(q);
+  if (!terms) return { query: q, words: [], products: [], categories: [], brands: [], total: 0, fallback: null };
+  const [{ names }, { rows, total }, offers, groups] = await Promise.all([
+    categoryNames(),
+    catalogRepository.listProducts({
+      search: terms,
+      sort: 'relevance',
+      limit: SUGGEST_LIMITS.products,
+      offset: 0,
+    }),
+    pricingService.offers(),
+    catalogService.searchGroups(q, SUGGEST_LIMITS),
+  ]);
+  const empty = total === 0 && !groups.categories.length && !groups.brands.length;
+  return {
+    query: q,
+    words: terms.words.flatMap((w) => [w.word, ...w.alts]),
+    total,
+    categories: groups.categories,
+    brands: groups.brands,
+    products: rows.map((r) => searchProductOf(toView(r, names, offers))),
+    fallback: empty ? await catalogService.searchFallback().catch(() => null) : null,
+  };
+});
+
+const searchCache = createKeyedTtlCache<{ listing: Listing; categories: Category[] }>(
+  20_000,
+  150,
+  async (key) => {
+    const { params, opts } = JSON.parse(key) as { params: ListParams; opts: { browseAll?: boolean } };
+    const { list } = await categoryNames();
+    const hasQuery = searchWords(params.q).length > 0;
+    const result: Listing =
+      hasQuery || opts.browseAll
+        ? await listing(params)
+        : { items: [], total: 0, page: 1, totalPages: 1, params };
+    return { listing: result, categories: list };
+  },
+);
+
+const productDetailCache = createKeyedTtlCache(20_000, 250, async (key) => {
+  const id = Number(key);
+  const row = await catalogRepository.getProduct(id);
+  if (!row) return null;
+  const [{ list, names }, offers] = await Promise.all([categoryNames(), pricingService.offers()]);
+  const product = toView(row, names, offers);
+  // breadcrumb: root → … → the product's main category (guarded against a cyclic tree)
+  const byCode = new Map(list.map((c) => [c.code, c]));
+  const trail: Category[] = [];
+  for (let c = byCode.get(product.categories[0]?.code ?? -1); c && trail.length < 6; ) {
+    trail.unshift(c);
+    c = c.parentCode !== null ? byCode.get(c.parentCode) : undefined;
+  }
+  const [related, content, siteReviews, brands] = await Promise.all([
+    relatedProducts(id, product.categories[0]?.code ?? null, row.brand_code).catch((e) => {
+      logger.warn('catalog.related_unavailable', { code: toAppError(e).code });
+      return [] as ProductRow[];
+    }),
+    catalogRepository.getProductContent(id),
+    reviewRepository.approvedFor(id, PRODUCT_REVIEWS_SHOWN),
+    brandList().catch(() => [] as BrandView[]),
+  ]);
+  const brand = brands.find((b) => b.code === row.brand_code) ?? null;
+  return {
+    product,
+    /** the brand's page, when the brand has one (products to sell) */
+    brand: brand ? { name: brand.name, href: brand.href } : null,
+    description: descriptionBlocks(row.description),
+    content: toContent(row, content, siteReviews),
+    trail,
+    related: related.map((r) => toView(r, names, offers)),
+  };
+});
+
 export const catalogService = {
-  async home() {
-    const [{ list }, inStock, heroSlides, offers] = await Promise.all([
-      categoryNames(),
-      // the static hero's product (when Liateam's slides are unavailable)
-      catalogRepository.listProducts({ sort: 'price_desc', limit: 10, offset: 0, inStockOnly: true }),
-      loadHeroSlides(),
-      pricingService.offers(),
-    ]);
-    const names = new Map(list.map((c) => [c.code, c.name]));
-    const topCategories = list.filter((c) => c.parentCode === null || !names.has(c.parentCode)).slice(0, 8);
-    const [covers, rail, campaign] = await Promise.all([
-      catalogRepository.categoryCovers(topCategories.map((c) => c.code)),
-      this.offers({ sort: 'discount', page: 1, limit: 8 }),
-      pricingService.campaign(),
-    ]);
-    return {
-      offers: rail.items,
-      offersCampaign: campaign ? { title: campaign.title, endsAt: campaign.ends_at.toISOString() } : null,
-      categories: topCategories.map((c) => ({ ...c, imageUrl: covers.get(c.code) ?? null })),
-      featuredHero: inStock.rows.find((r) => r.image_url) ?? null,
-      /** the hero chip's price: discounted like everywhere else */
-      featuredHeroPrice: ((h) => (h ? (offers.get(h.id)?.final ?? h.price) : 0))(
-        inStock.rows.find((r) => r.image_url),
-      ),
-      heroSlides,
-    };
+  home() {
+    return homeCache.get();
   },
 
   /** Category page: the category, its sub-categories, and one page of its products. */
@@ -662,49 +758,12 @@ export const catalogService = {
   },
 
   /** Name search; with `browseAll` and no query it lists the whole catalog (still filterable/sortable). */
-  async search(params: ListParams, opts: { browseAll?: boolean } = {}) {
-    const { list } = await categoryNames();
-    const hasQuery = searchWords(params.q).length > 0;
-    const result: Listing =
-      hasQuery || opts.browseAll
-        ? await listing(params)
-        : { items: [], total: 0, page: 1, totalPages: 1, params };
-    return { listing: result, categories: list };
+  search(params: ListParams, opts: { browseAll?: boolean } = {}) {
+    return searchCache.get(JSON.stringify({ params, opts }));
   },
 
-  async product(id: number) {
-    const row = await catalogRepository.getProduct(id);
-    if (!row) return null;
-    const [{ list, names }, offers] = await Promise.all([categoryNames(), pricingService.offers()]);
-    const product = toView(row, names, offers);
-    // breadcrumb: root → … → the product's main category (guarded against a cyclic tree)
-    const byCode = new Map(list.map((c) => [c.code, c]));
-    const trail: Category[] = [];
-    for (let c = byCode.get(product.categories[0]?.code ?? -1); c && trail.length < 6;) {
-      trail.unshift(c);
-      c = c.parentCode !== null ? byCode.get(c.parentCode) : undefined;
-    }
-    const related = await relatedProducts(id, product.categories[0]?.code ?? null, row.brand_code).catch(
-      (e) => {
-        logger.warn('catalog.related_unavailable', { code: toAppError(e).code });
-        return [] as ProductRow[];
-      },
-    );
-    const [content, siteReviews, brands] = await Promise.all([
-      catalogRepository.getProductContent(id),
-      reviewRepository.approvedFor(id, PRODUCT_REVIEWS_SHOWN),
-      brandList().catch(() => [] as BrandView[]),
-    ]);
-    const brand = brands.find((b) => b.code === row.brand_code) ?? null;
-    return {
-      product,
-      /** the brand's page, when the brand has one (products to sell) */
-      brand: brand ? { name: brand.name, href: brand.href } : null,
-      description: descriptionBlocks(row.description),
-      content: toContent(row, content, siteReviews),
-      trail,
-      related: related.map((r) => toView(r, names, offers)),
-    };
+  product(id: number) {
+    return productDetailCache.get(String(id));
   },
 
   /**
@@ -818,30 +877,8 @@ export const catalogService = {
    * Search-as-you-type: the best few products (same ranking as the results page), the matching categories and brands as cards, and —
    * when nothing matches — a fallback. The response is an explicit, minimal shape: nothing else from the catalog leaves the server.
    */
-  async suggest(q: string): Promise<Suggestions> {
-    const terms = await searchTerms(q);
-    if (!terms) return { query: q, words: [], products: [], categories: [], brands: [], total: 0, fallback: null };
-    const [{ names }, { rows, total }, offers, groups] = await Promise.all([
-      categoryNames(),
-      catalogRepository.listProducts({
-        search: terms,
-        sort: 'relevance',
-        limit: SUGGEST_LIMITS.products,
-        offset: 0,
-      }),
-      pricingService.offers(),
-      catalogService.searchGroups(q, SUGGEST_LIMITS),
-    ]);
-    const empty = total === 0 && !groups.categories.length && !groups.brands.length;
-    return {
-      query: q,
-      words: terms.words.flatMap((w) => [w.word, ...w.alts]),
-      total,
-      categories: groups.categories,
-      brands: groups.brands,
-      products: rows.map((r) => searchProductOf(toView(r, names, offers))),
-      fallback: empty ? await catalogService.searchFallback().catch(() => null) : null,
-    };
+  suggest(q: string): Promise<Suggestions> {
+    return suggestCache.get(q.trim().slice(0, SUGGEST_LIMITS.maxLength));
   },
 
   /** Visible products by id as cards (discounted prices included); unknown / no longer sold ids are left out. */
@@ -906,14 +943,7 @@ export const catalogService = {
   },
 
   /** The header's category menu: top-level categories in Liateam's order, each with its sub-categories and a cover. */
-  async menu(): Promise<Array<Category & { children: Category[]; imageUrl: string | null }>> {
-    const { list } = await categoryNames();
-    const roots = list.filter((c) => c.parentCode === null);
-    const covers = await catalogRepository.categoryCovers(roots.map((c) => c.code));
-    return roots.map((r) => ({
-      ...r,
-      children: list.filter((c) => c.parentCode === r.code),
-      imageUrl: covers.get(r.code) ?? null,
-    }));
+  menu(): Promise<Array<Category & { children: Category[]; imageUrl: string | null }>> {
+    return menuCache.get();
   },
 };

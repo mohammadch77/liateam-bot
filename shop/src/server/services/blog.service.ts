@@ -15,6 +15,69 @@ import { AppError } from '@/lib/errors';
 import { authorize } from '@/server/auth/guards';
 import { auditRepository } from '@/server/repositories/audit.repository';
 import { blogRepository } from '@/server/repositories/blog.repository';
+import { createKeyedTtlCache } from '@/server/ttl-cache';
+
+const pendingViews = new Map<string, number>();
+let viewFlushTimer: ReturnType<typeof setTimeout> | null = null;
+function queueBlogView(postId: string) {
+  pendingViews.set(postId, (pendingViews.get(postId) ?? 0) + 1);
+  if (viewFlushTimer) return;
+  viewFlushTimer = setTimeout(() => {
+    viewFlushTimer = null;
+    const batch = [...pendingViews.entries()];
+    pendingViews.clear();
+    for (const [id, delta] of batch) {
+      void blogRepository.incrementViewCount(id, delta).catch(() => {});
+    }
+  }, 15_000);
+  viewFlushTimer.unref?.();
+}
+
+const blogHomeCache = createKeyedTtlCache<BlogPostSummaryDTO[]>(30_000, 10, async (key) => {
+  const limit = Number(key) || 3;
+  const { items } = await blogRepository.listPublicPosts({ limit, offset: 0 });
+  return items;
+});
+
+const blogIndexCache = createKeyedTtlCache(30_000, 60, async (key) => {
+  const params = JSON.parse(key) as { category?: string; tag?: string; q?: string; page: number };
+  const pageSize = 9;
+  const [categories, listing] = await Promise.all([
+    blogRepository.listCategories({ onlyActive: true }),
+    blogRepository.listPublicPosts({
+      categorySlug: params.category,
+      tag: params.tag,
+      search: params.q,
+      limit: pageSize,
+      offset: (params.page - 1) * pageSize,
+    }),
+  ]);
+  return {
+    categories,
+    items: listing.items,
+    total: listing.total,
+    page: params.page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(listing.total / pageSize)),
+  };
+});
+
+const blogDetailCache = createKeyedTtlCache<{ post: BlogPostDetailDTO; related: BlogPostSummaryDTO[] } | null>(
+  30_000,
+  120,
+  async (decoded) => {
+    const post = await blogRepository.findPublicPostBySlug(decoded);
+    if (!post) return null;
+    const related = await blogRepository.listRelatedPosts(post.id, post.categoryId, 3);
+    return { post, related };
+  },
+);
+
+function clearBlogCaches() {
+  blogHomeCache.clear();
+  blogIndexCache.clear();
+  blogDetailCache.clear();
+}
 
 function cleanShort(val: unknown, maxLen: number): string {
   if (typeof val !== 'string') return '';
@@ -154,40 +217,26 @@ export const blogService = {
   // ── Public ──
 
   async homeLatest(limit = 3): Promise<BlogPostSummaryDTO[]> {
-    const { items } = await blogRepository.listPublicPosts({ limit, offset: 0 });
-    return items;
+    return blogHomeCache.get(String(limit));
   },
 
   async publicIndex(params: { category?: string; tag?: string; q?: string; page?: number }) {
     const page = Math.max(1, params.page ?? 1);
-    const pageSize = 9;
-    const [categories, listing] = await Promise.all([
-      blogRepository.listCategories({ onlyActive: true }),
-      blogRepository.listPublicPosts({
-        categorySlug: params.category,
-        tag: params.tag,
-        search: params.q,
-        limit: pageSize,
-        offset: (page - 1) * pageSize,
-      }),
-    ]);
-    return {
-      categories,
-      items: listing.items,
-      total: listing.total,
+    const key = JSON.stringify({
+      category: params.category || undefined,
+      tag: params.tag || undefined,
+      q: params.q || undefined,
       page,
-      pageSize,
-      totalPages: Math.max(1, Math.ceil(listing.total / pageSize)),
-    };
+    });
+    return blogIndexCache.get(key);
   },
 
   async publicDetail(slug: string): Promise<{ post: BlogPostDetailDTO; related: BlogPostSummaryDTO[] } | null> {
     const decoded = decodeURIComponent(slug).trim();
-    const post = await blogRepository.findPublicPostBySlug(decoded);
-    if (!post) return null;
-    void blogRepository.incrementViewCount(post.id).catch(() => {});
-    const related = await blogRepository.listRelatedPosts(post.id, post.categoryId, 3);
-    return { post, related };
+    const res = await blogDetailCache.get(decoded);
+    if (!res) return null;
+    queueBlogView(res.post.id);
+    return res;
   },
 
   async sitemapEntries(): Promise<Array<{ path: string; lastModified: Date }>> {
@@ -243,6 +292,7 @@ export const blogService = {
         ip: null,
       })
       .catch(() => {});
+    clearBlogCaches();
     revalidatePath('/blog');
     revalidatePath('/');
     return created;
@@ -263,6 +313,7 @@ export const blogService = {
 
     const updated = await blogRepository.updateCategory(id, { name, slug, description, sortOrder, isActive });
     if (!updated) throw new AppError('NOT_FOUND', { message: 'دسته‌بندی یافت نشد.' });
+    clearBlogCaches();
     revalidatePath('/blog');
     revalidatePath('/');
     return updated;
@@ -272,6 +323,7 @@ export const blogService = {
     await authorize('admin');
     const ok = await blogRepository.deleteCategory(id);
     if (!ok) throw new AppError('NOT_FOUND', { message: 'دسته‌بندی یافت نشد.' });
+    clearBlogCaches();
     revalidatePath('/blog');
     revalidatePath('/');
   },
@@ -290,6 +342,7 @@ export const blogService = {
         ip: null,
       })
       .catch(() => {});
+    clearBlogCaches();
     revalidatePath('/blog');
     revalidatePath(`/blog/${created.slug}`);
     revalidatePath('/');
@@ -301,6 +354,7 @@ export const blogService = {
     const normalized = normalizePostInput(input);
     const updated = await blogRepository.updatePost(id, { ...normalized, actorUserId: admin.id });
     if (!updated) throw new AppError('NOT_FOUND', { message: 'مقاله یافت نشد.' });
+    clearBlogCaches();
     revalidatePath('/blog');
     revalidatePath(`/blog/${updated.slug}`);
     revalidatePath('/');
@@ -311,6 +365,7 @@ export const blogService = {
     await authorize('admin');
     const ok = await blogRepository.deletePost(id);
     if (!ok) throw new AppError('NOT_FOUND', { message: 'مقاله یافت نشد.' });
+    clearBlogCaches();
     revalidatePath('/blog');
     revalidatePath('/');
   },

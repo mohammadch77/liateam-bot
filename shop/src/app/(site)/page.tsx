@@ -28,8 +28,26 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   let data: Awaited<ReturnType<typeof catalogService.home>>;
+  let rawBrands: Awaited<ReturnType<typeof catalogService.brands>> = [];
+  let rawBestsellers: Awaited<ReturnType<typeof bestsellerService.tab>> = [];
+  let latestBlogPosts: Awaited<ReturnType<typeof blogService.homeLatest>> = [];
   try {
-    data = await catalogService.home();
+    const [homeData, brandsRes, bestRes, blogRes] = await Promise.all([
+      catalogService.home(),
+      catalogService.brands().catch(() => []),
+      bestsellerService.tab('all').catch((e) => {
+        logger.warn('home.bestsellers_unavailable', { err: e });
+        return [];
+      }),
+      blogService.homeLatest(3).catch((e) => {
+        logger.warn('home.blog_unavailable', { err: e });
+        return [];
+      }),
+    ]);
+    data = homeData;
+    rawBrands = brandsRes;
+    rawBestsellers = bestRes;
+    latestBlogPosts = blogRes;
   } catch (e) {
     return (
       <Container>
@@ -39,7 +57,7 @@ export default async function HomePage() {
   }
   const hero = data.featuredHero;
   // «برندها» and the first «پرفروش‌ترین‌ها» tab; neither fails the home page
-  const brands: BrandTile[] = (await catalogService.brands().catch(() => [])).map((b) => ({
+  const brands: BrandTile[] = rawBrands.map((b) => ({
     code: b.code,
     name: b.name,
     href: b.href,
@@ -51,12 +69,7 @@ export default async function HomePage() {
     label: t.label,
     href: t.key === 'all' ? shopPath() : withQuery(shopPath(), { group: t.key }),
   }));
-  const bestsellersFirst: BestsellerCard[] = (
-    await bestsellerService.tab('all').catch((e) => {
-      logger.warn('home.bestsellers_unavailable', { err: e });
-      return [];
-    })
-  ).map((p) => ({
+  const bestsellersFirst: BestsellerCard[] = rawBestsellers.map((p) => ({
     id: p.id,
     href: p.href,
     name: p.name,
@@ -66,10 +79,6 @@ export default async function HomePage() {
     oldPriceToman: p.oldPriceToman ?? null,
     stock: p.stock,
   }));
-  const latestBlogPosts = await blogService.homeLatest(3).catch((e) => {
-    logger.warn('home.blog_unavailable', { err: e });
-    return [];
-  });
 
   return (
     <div className={s.home} data-home-page>

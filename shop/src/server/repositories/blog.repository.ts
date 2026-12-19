@@ -251,8 +251,9 @@ export const blogRepository = {
     return row ? mapPostDetail(row) : null;
   },
 
-  async incrementViewCount(id: string, db?: Queryable): Promise<void> {
-    await query('blog.inc_view', `UPDATE blog_posts SET view_count = view_count + 1 WHERE id = $1`, [id], db);
+  async incrementViewCount(id: string, delta = 1, db?: Queryable): Promise<void> {
+    if (delta <= 0) return;
+    await query('blog.inc_view', `UPDATE blog_posts SET view_count = view_count + $2 WHERE id = $1`, [id, delta], db);
   },
 
   async listRelatedPosts(
