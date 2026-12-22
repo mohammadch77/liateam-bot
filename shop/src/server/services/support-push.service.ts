@@ -1,5 +1,5 @@
 import 'server-only';
-import webpush from 'web-push';
+import { generateVAPIDKeys, sendNotification } from 'web-push';
 import { logger } from '@/lib/logger';
 import type { ChatConversationSummary, ChatMessageDTO } from '@/lib/live-chat/types';
 import { supportAppRepository, type VapidConfigRow } from '@/server/repositories/support-app.repository';
@@ -20,7 +20,7 @@ async function getVapid(): Promise<VapidConfigRow> {
     cachedVapid = existing;
     return existing;
   }
-  const generated = webpush.generateVAPIDKeys();
+  const generated = generateVAPIDKeys();
   cachedVapid = await supportAppRepository.ensureVapidConfig(generated.publicKey, generated.privateKey, envSub);
   return cachedVapid;
 }
@@ -73,7 +73,7 @@ export const supportPushService = {
       await Promise.all(
         subs.map(async (sub) => {
           try {
-            await webpush.sendNotification(
+            await sendNotification(
               {
                 endpoint: sub.endpoint,
                 keys: { p256dh: sub.p256dh, auth: sub.auth },
