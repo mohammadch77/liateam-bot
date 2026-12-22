@@ -39,13 +39,17 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'search',
   'shop',
   'styleguide',
+  'support-app',
   'wishlist',
   // endpoints and files
   'api',
+  'downloads',
   'fonts',
   'health',
+  'icons',
   'robots.txt',
   'sitemap.xml',
+  'support-sw.js',
   'favicon.ico',
   '_next',
 ]);

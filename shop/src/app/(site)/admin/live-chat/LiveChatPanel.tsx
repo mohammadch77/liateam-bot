@@ -22,6 +22,7 @@ import {
 } from '@/lib/live-chat/types';
 import { Alert, Icon } from '@/ui';
 import { CannedTab } from './CannedTab';
+import { OperatorsTab } from './OperatorsTab';
 import { SettingsTab } from './SettingsTab';
 import s from './live-chat-panel.module.css';
 
@@ -41,7 +42,7 @@ export type AdminLiveChatBootstrap = {
   preChatFields: ChatPreChatField[];
 };
 
-type WorkspaceTab = 'inbox' | 'visitors' | 'canned' | 'settings';
+type WorkspaceTab = 'inbox' | 'visitors' | 'canned' | 'operators' | 'settings';
 type OrderSummary = { number: string; status: string; totalToman: number; createdAt: string };
 
 const timeFa = new Intl.DateTimeFormat('fa-IR', { hour: '2-digit', minute: '2-digit' });
@@ -95,7 +96,15 @@ function SafeBody({ text }: { text: string }) {
   );
 }
 
-export function LiveChatPanel({ initial }: { initial: AdminLiveChatBootstrap }) {
+export function LiveChatPanel({
+  initial,
+  initialConvId = null,
+  appMode = false,
+}: {
+  initial: AdminLiveChatBootstrap;
+  initialConvId?: string | null;
+  appMode?: boolean;
+}) {
   const [tab, setTab] = useState<WorkspaceTab>('inbox');
   const [presence, setPresence] = useState<ChatOperatorPresence>(initial.currentOperator.status);
   const [soundOn, setSoundOn] = useState(true);
@@ -111,8 +120,12 @@ export function LiveChatPanel({ initial }: { initial: AdminLiveChatBootstrap }) 
   // Inbox filter + active conversation
   const [statusFilter, setStatusFilter] = useState<ChatConversationStatus | 'all'>('all');
   const [search, setSearch] = useState('');
-  const [activeId, setActiveId] = useState<string | null>(initial.conversations[0]?.id ?? null);
-  const [mobileShowThread, setMobileShowThread] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(
+    (initialConvId && initial.conversations.some((c) => c.id === initialConvId) ? initialConvId : null) ??
+      initial.conversations[0]?.id ??
+      null,
+  );
+  const [mobileShowThread, setMobileShowThread] = useState(Boolean(initialConvId));
   const [mobileVisitorDrawer, setMobileVisitorDrawer] = useState(false);
 
   // Active thread state
@@ -588,18 +601,20 @@ export function LiveChatPanel({ initial }: { initial: AdminLiveChatBootstrap }) 
   };
 
   return (
-    <div className={s.shell} data-admin-live-chat>
+    <div className={s.shell} style={appMode ? { paddingBottom: 74 } : undefined} data-admin-live-chat>
       {/* Top Bar */}
-      <div className={s.topBar}>
-        <div className={s.topTitleWrap}>
-          <h1 className={s.topTitle}>
-            <Icon name="support_agent" size={24} />
-            پشتیبانی آنلاین مشتریان
-          </h1>
-          <p className={s.topSub}>
-            پاسخ‌گویی زنده، مشاهده صفحه فعلی مشتریان، پاسخ‌های آماده (/)، انتقال گفتگو و تنظیم فرم پیش از چت
-          </p>
-        </div>
+      <div className={s.topBar} style={appMode ? { padding: '10px 12px' } : undefined}>
+        {!appMode && (
+          <div className={s.topTitleWrap}>
+            <h1 className={s.topTitle}>
+              <Icon name="support_agent" size={24} />
+              پشتیبانی آنلاین مشتریان
+            </h1>
+            <p className={s.topSub}>
+              پاسخ‌گویی زنده، مشاهده صفحه فعلی مشتریان، پاسخ‌های آماده (/)، انتقال گفتگو و تنظیم فرم پیش از چت
+            </p>
+          </div>
+        )}
 
         <div className={s.topControls}>
           <div className={s.presenceGroup} role="group" aria-label="وضعیت آنلاین پشتیبان">
@@ -666,6 +681,17 @@ export function LiveChatPanel({ initial }: { initial: AdminLiveChatBootstrap }) 
           data-lc-tab="canned"
         >
           پاسخ‌های آماده ({toFaDigits(canned.length)})
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'operators'}
+          className={`${s.navTab} ${tab === 'operators' ? s.navTabActive : ''}`}
+          onClick={() => setTab('operators')}
+          data-lc-tab="operators"
+        >
+          اپراتورها و اپلیکیشن
         </button>
 
         <button
@@ -1199,7 +1225,10 @@ export function LiveChatPanel({ initial }: { initial: AdminLiveChatBootstrap }) 
       {/* TAB 3: CANNED RESPONSES */}
       {tab === 'canned' && <CannedTab items={canned} onChange={setCanned} />}
 
-      {/* TAB 4: SETTINGS & PRE-CHAT FORM */}
+      {/* TAB 4: OPERATORS & MOBILE APP */}
+      {tab === 'operators' && <OperatorsTab isAdmin={initial.currentOperator.isAdmin} />}
+
+      {/* TAB 5: SETTINGS & PRE-CHAT FORM */}
       {tab === 'settings' && (
         <SettingsTab
           initialSettings={settings}
@@ -1210,6 +1239,58 @@ export function LiveChatPanel({ initial }: { initial: AdminLiveChatBootstrap }) 
             setPreChatFields(nextFields);
           }}
         />
+      )}
+
+      {/* Standalone Mobile App Bottom Navigation */}
+      {appMode && (
+        <nav className={s.appBottomNav} aria-label="منوی اپلیکیشن پشتیبانی">
+          <button
+            type="button"
+            className={`${s.appBottomBtn} ${tab === 'inbox' ? s.appBottomBtnActive : ''}`}
+            onClick={() => {
+              setTab('inbox');
+              setMobileShowThread(false);
+            }}
+          >
+            <Icon name="sms" size={20} />
+            <span>گفتگوها</span>
+            {counts.unreadTotal + counts.pending > 0 && (
+              <span className={s.appBottomBadge}>{toFaDigits(counts.unreadTotal || counts.pending)}</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className={`${s.appBottomBtn} ${tab === 'visitors' ? s.appBottomBtnActive : ''}`}
+            onClick={() => setTab('visitors')}
+          >
+            <Icon name="person" size={20} />
+            <span>آنلاین ({toFaDigits(onlineVisitors.length)})</span>
+          </button>
+          <button
+            type="button"
+            className={`${s.appBottomBtn} ${tab === 'canned' ? s.appBottomBtnActive : ''}`}
+            onClick={() => setTab('canned')}
+          >
+            <Icon name="bolt" size={20} />
+            <span>پاسخ آماده</span>
+          </button>
+          <button
+            type="button"
+            className={`${s.appBottomBtn} ${tab === 'operators' ? s.appBottomBtnActive : ''}`}
+            onClick={() => setTab('operators')}
+          >
+            <Icon name="support_agent" size={20} />
+            <span>اپراتورها</span>
+          </button>
+          <button
+            type="button"
+            className={`${s.appBottomBtn} ${tab === 'settings' ? s.appBottomBtnActive : ''}`}
+            onClick={() => setTab('settings')}
+          >
+            <Icon name="menu" size={20} />
+            <span>تنظیمات</span>
+          </button>
+        </nav>
       )}
     </div>
   );

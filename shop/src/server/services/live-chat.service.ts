@@ -31,6 +31,7 @@ import {
 } from '@/server/repositories/live-chat.repository';
 import { auditRepository } from '@/server/repositories/audit.repository';
 import { getCurrentUser, hasRole, type CurrentUser } from '@/server/services/session.service';
+import { supportPushService } from '@/server/services/support-push.service';
 import { createTtlCache } from '@/server/ttl-cache';
 
 const widgetSharedCache = createTtlCache(
@@ -252,6 +253,7 @@ export const liveChatService = {
       { conversation: summary, message: visitorMsg },
       summary.id,
     );
+    void supportPushService.notifyNewVisitorMessage(summary, staffMsg);
 
     return { conversation: summary, message: visitorMsg };
   },
@@ -559,6 +561,7 @@ export const liveChatService = {
       { conversation: summary, message: sysDto, byUserId: actor.id, toUserId: target.id },
       summary.id,
     );
+    void supportPushService.notifyConversationAssigned(summary, target.id, actor.id);
 
     return { conversation: summary, systemMessage: sysDto };
   },
