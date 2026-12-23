@@ -103,7 +103,7 @@ export function formatDailyReport({ runs, kinds, cat, orders, st, good, stale = 
       : ['🛒 در ۲۴ ساعت گذشته سفارش جدیدی ثبت نشده است.'];
 
   return [
-    `☀️ گزارش روزانه‌ی سامانه · ${now.toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'medium' })}`,
+    `☀️ گزارش روزانه‌ی لومینا (LuminaCare) · ${now.toLocaleDateString('fa-IR', { timeZone: 'Asia/Tehran', dateStyle: 'medium' })}`,
     LINE,
     healthLine,
     `🔄 اجراهای همگام‌سازی (۲۴ ساعت): ${num(okCount)} موفق · ${num(warnCount)} با هشدار · ${num(failCount)} ناموفق`,

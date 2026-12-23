@@ -174,7 +174,7 @@ export function SupportAppChrome({
         <div className={s.appHeaderLeft}>
           <img src="/icons/support-192.png" alt="" className={s.appHeaderLogo} />
           <div style={{ minWidth: 0 }}>
-            <p className={s.appHeaderTitle}>پشتیبانی آوینا</p>
+            <p className={s.appHeaderTitle}>پشتیبانی لومینا</p>
             <p className={s.appHeaderSub}>
               {operatorName} · {isAdmin ? 'مدیر پشتیبانی' : 'پشتیبان'}
             </p>

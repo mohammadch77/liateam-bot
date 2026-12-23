@@ -153,7 +153,7 @@ function normalizePostInput(input: BlogPostInput) {
   const tags = cleanTags(input.tags);
   const coverImageUrl = cleanCoverUrl(input.coverImageUrl);
   const coverImageAlt = cleanShort(input.coverImageAlt, 160) || (coverImageUrl ? title : null);
-  const authorName = cleanShort(input.authorName, 80) || 'تحریریه آوینا';
+  const authorName = cleanShort(input.authorName, 80) || 'تحریریه لومینا';
   const categoryId = typeof input.categoryId === 'string' && /^\d+$/.test(input.categoryId.trim()) ? input.categoryId.trim() : null;
 
   const autoMinutes = estimateReadingMinutes(contentHtml);

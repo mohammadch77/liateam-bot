@@ -220,7 +220,7 @@ async function create(payload, requestedBy) {
       postal_code: address.postal_code,
     });
     await event(order.id, 'new', [
-      `🛒 خرید جدید در سایت ثبت شد · سفارش #${order.id}${r.urgent ? ' · ⚡️ فوری (موجودی محدود)' : ''}`,
+      `🛒 خرید جدید در لومینا ثبت شد · سفارش #${order.id}${r.urgent ? ' · ⚡️ فوری (موجودی محدود)' : ''}`,
       '━━━━━━━━━━━━',
       customerBlock,
       '━━━━━━━━━━━━',

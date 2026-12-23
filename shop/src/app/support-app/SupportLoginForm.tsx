@@ -13,6 +13,7 @@ declare global {
       openServerSettings?: () => void;
       isNativePushActive?: () => boolean;
       sendTestNativeNotification?: () => void;
+      playAlertSound?: () => void;
     };
   }
 }
@@ -67,9 +68,9 @@ export function SupportLoginForm() {
       <div className={s.loginCard}>
         <div className={s.brandHeader}>
           <div className={s.brandBadge}>
-            <img src="/icons/support-192.png" alt="پشتیبانی آنلاین آوینا" />
+            <img src="/icons/support-192.png" alt="پشتیبانی آنلاین لومینا" />
           </div>
-          <h1 className={s.brandTitle}>پشتیبانی آنلاین آوینا</h1>
+          <h1 className={s.brandTitle}>پشتیبانی آنلاین لومینا</h1>
           <p className={s.brandSub}>ورود اختصاصی اپراتورها با نام کاربری و رمز عبور تعریف‌شده توسط مدیر</p>
         </div>
 

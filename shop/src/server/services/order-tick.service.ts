@@ -5,6 +5,7 @@ import { orderRepository } from '@/server/repositories/order.repository';
 import { siteSettingsRepository } from '@/server/repositories/site-settings.repository';
 import { withTransaction } from '@/server/repositories/transaction';
 import { commissionPayoutService } from './commission-payout.service';
+import { notificationService } from './notification.service';
 import { orderFlowService } from './order-flow.service';
 import { orderOperatorService } from './order-operator.service';
 import { settingsRead } from './settings-read.service';
@@ -117,6 +118,8 @@ export const orderTickService = {
         logger.error('order_tick.payout_failed', { err: e instanceof Error ? e.message : 'unknown' });
         return { paid: 0, failed: 0 };
       });
+      // back-in-stock customer notifications («خبرم کن»)
+      await notificationService.processRestockedAlerts().catch(() => 0);
       logger.info('order_tick.done', {
         tried: r.tried,
         advanced: r.advanced,

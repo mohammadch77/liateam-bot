@@ -56,7 +56,7 @@ export function PostEditor({
   const [readingTimeMinutes, setReadingTimeMinutes] = useState<string>(
     post?.readingTimeMinutes ? String(post.readingTimeMinutes) : '',
   );
-  const [authorName, setAuthorName] = useState(post?.authorName ?? 'تحریریه آوینا');
+  const [authorName, setAuthorName] = useState(post?.authorName ?? 'تحریریه لومینا');
   const [status, setStatus] = useState<BlogPostStatus>(post?.status ?? 'draft');
   const [scheduledAt, setScheduledAt] = useState<string>(toLocalDatetimeValue(post?.publishedAt ?? null));
 

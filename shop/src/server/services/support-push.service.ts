@@ -10,7 +10,7 @@ async function getVapid(): Promise<VapidConfigRow> {
   if (cachedVapid) return cachedVapid;
   const envPub = process.env.WEB_PUSH_VAPID_PUBLIC_KEY?.trim();
   const envPriv = process.env.WEB_PUSH_VAPID_PRIVATE_KEY?.trim();
-  const envSub = process.env.WEB_PUSH_VAPID_SUBJECT?.trim() || 'mailto:support@avina.shop';
+  const envSub = process.env.WEB_PUSH_VAPID_SUBJECT?.trim() || 'mailto:support@luminacare.ir';
   if (envPub && envPriv) {
     cachedVapid = { vapid_public_key: envPub, vapid_private_key: envPriv, vapid_subject: envSub };
     return cachedVapid;
@@ -129,7 +129,7 @@ export const supportPushService = {
     await this.dispatch(
       {
         title: `پیام جدید از ${sender}`,
-        body: preview || 'پیام جدید در پشتیبانی آنلاین آوینا',
+        body: preview || 'پیام جدید در پشتیبانی آنلاین لومینا',
         url: `/support-app?conv=${conv.id}`,
         conversationId: conv.id,
         tag: `avina-chat-${conv.id}`,
@@ -160,7 +160,7 @@ export const supportPushService = {
   async sendTest(userId: string): Promise<{ sent: number; failed: number }> {
     return this.dispatch(
       {
-        title: 'پشتیبانی آنلاین آوینا',
+        title: 'پشتیبانی آنلاین لومینا',
         body: 'پوش نوتیفیکیشن با موفقیت فعال است و پیام‌های جدید را فوری دریافت می‌کنید.',
         url: '/support-app',
         tag: 'avina-test-push',

@@ -108,6 +108,18 @@ export default async function AdminPage() {
       icon: 'category',
     },
     {
+      href: '/admin/pages',
+      title: 'صفحات و متون سایت',
+      desc: 'ویرایش درباره ما، تماس با ما، راهنما، قوانین و خبرنامه',
+      icon: 'brush',
+    },
+    {
+      href: '/admin/sync',
+      title: 'ربات همگام‌سازی',
+      desc: 'کنترل همگام‌سازی لیاتیم، زمان‌بندی و ربات بله/تلگرام',
+      icon: 'bolt',
+    },
+    {
       href: '/admin/orders',
       title: 'سفارش‌ها',
       desc: 'بررسی، پیگیری و ثبت نهایی سفارش‌ها',

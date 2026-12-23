@@ -8,6 +8,8 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
@@ -31,22 +33,59 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 public class SupportPushService extends Service {
-    public static final String CHANNEL_SERVICE = "avina_support_service";
-    public static final String CHANNEL_ALERTS = "avina_support_alerts";
+    public static final String CHANNEL_SERVICE = "lumina_support_service_v2";
+    public static final String CHANNEL_ALERTS = "lumina_support_alerts_v2";
     private static final int FG_ID = 1001;
     private static final AtomicInteger NOTIF_SEQ = new AtomicInteger(2000);
     private final AtomicBoolean running = new AtomicBoolean(false);
     private Thread workerThread;
     private volatile HttpURLConnection activeConn;
 
+    public static Uri getAlertSoundUri(Context ctx) {
+        return Uri.parse("android.resource://" + ctx.getPackageName() + "/" + R.raw.lumina_notify);
+    }
+
+    public static void playChimeNow(Context ctx) {
+        try {
+            MediaPlayer mp = new MediaPlayer();
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build();
+            mp.setAudioAttributes(attrs);
+            mp.setDataSource(ctx, getAlertSoundUri(ctx));
+            mp.setOnCompletionListener(MediaPlayer::release);
+            mp.setOnErrorListener((player, what, extra) -> {
+                player.release();
+                return true;
+            });
+            mp.prepare();
+            mp.start();
+        } catch (Exception e) {
+            try {
+                Uri fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                Ringtone r = RingtoneManager.getRingtone(ctx, fallback);
+                if (r != null) r.play();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     public static void ensureChannels(Context ctx) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
+        // Clean up legacy channel IDs from v1 so user sees clean LuminaCare channels
+        try {
+            nm.deleteNotificationChannel("avina_support_service");
+            nm.deleteNotificationChannel("avina_support_alerts");
+        } catch (Exception ignored) {
+        }
+
         NotificationChannel serviceCh = new NotificationChannel(
             CHANNEL_SERVICE,
-            "اتصال پس‌زمینه پشتیبانی آوینا",
+            "اتصال پس‌زمینه پشتیبانی لومینا",
             NotificationManager.IMPORTANCE_MIN
         );
         serviceCh.setShowBadge(false);
@@ -54,13 +93,13 @@ public class SupportPushService extends Service {
 
         NotificationChannel alertCh = new NotificationChannel(
             CHANNEL_ALERTS,
-            "پیام‌های جدید مشتریان",
+            "پیام‌های جدید مشتریان لومینا",
             NotificationManager.IMPORTANCE_HIGH
         );
         alertCh.enableVibration(true);
         alertCh.setVibrationPattern(new long[]{0, 260, 120, 260});
         alertCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        Uri sound = getAlertSoundUri(ctx);
         AudioAttributes attrs = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -116,7 +155,8 @@ public class SupportPushService extends Service {
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             b.setPriority(Notification.PRIORITY_HIGH)
-             .setDefaults(Notification.DEFAULT_ALL);
+             .setSound(getAlertSoundUri(ctx))
+             .setVibrate(new long[]{0, 260, 120, 260});
         }
 
         int notifId = (conversationId != null && !conversationId.isEmpty())
@@ -128,10 +168,11 @@ public class SupportPushService extends Service {
     public static void showTestNotification(Context ctx) {
         showAlertNotification(
             ctx,
-            "پشتیبانی آنلاین آوینا",
-            "پوش نوتیفیکیشن اندروید فعال است! پیام‌های جدید مشتریان حتی در پس‌زمینه فوری نمایش داده می‌شوند.",
+            "پشتیبانی آنلاین لومینا",
+            "پوش نوتیفیکیشن اندروید با صدای اختصاصی فعال است! پیام‌های جدید مشتریان حتی در پس‌زمینه فوری اعلام می‌شوند.",
             null
         );
+        playChimeNow(ctx);
     }
 
     @Override
@@ -156,7 +197,7 @@ public class SupportPushService extends Service {
 
         String op = AppPrefs.getOperatorName(this);
         nb.setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("پشتیبانی آنلاین آوینا فعال است")
+            .setContentTitle("پشتیبانی آنلاین لومینا فعال است")
             .setContentText(op.isEmpty() ? "آماده دریافت پیام‌های جدید مشتریان" : ("اپراتور: " + op))
             .setOngoing(true)
             .setContentIntent(pi)
@@ -165,7 +206,7 @@ public class SupportPushService extends Service {
         startForeground(FG_ID, nb.build());
 
         if (running.compareAndSet(false, true)) {
-            workerThread = new Thread(this::sseLoop, "AvinaPushSSE");
+            workerThread = new Thread(this::sseLoop, "LuminaPushSSE");
             workerThread.start();
         }
         return START_STICKY;

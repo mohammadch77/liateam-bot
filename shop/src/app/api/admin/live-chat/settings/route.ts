@@ -13,7 +13,7 @@ export async function PUT(request: Request) {
     const data = await liveChatService.saveSettingsAndPreChat({
       settings: body.settings ?? {
         enabled: true,
-        widgetTitle: 'پشتیبانی آنلاین آوینا',
+        widgetTitle: 'پشتیبانی آنلاین لومینا',
         welcomeMessage: '',
         offlineMessage: '',
         position: 'bottom_left',

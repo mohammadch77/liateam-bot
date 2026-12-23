@@ -258,7 +258,7 @@ export function BusinessCard({ brandName, sellerName, phone, code, link, tierTit
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `avina-business-card-${code}.pdf`;
+      a.download = `lumina-business-card-${code}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();

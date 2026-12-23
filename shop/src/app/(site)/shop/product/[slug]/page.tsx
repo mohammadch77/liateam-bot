@@ -33,6 +33,7 @@ import {
 } from '@/ui';
 import { CatalogUnavailable } from '@/app/(site)/_catalog/CatalogListing';
 import { ActiveTab } from './ActiveTab';
+import { NotifyStockButton } from './NotifyStockButton';
 import { Gallery } from './Gallery';
 import { VideoFacade } from './VideoFacade';
 import { OpenSectionOnHash } from './OpenSectionOnHash';
@@ -282,9 +283,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
             {out ? (
               <>
                 <p className={s.outText}>این کالا در حال حاضر موجود نیست.</p>
-                <Button variant="outline" icon="notifications" disabled block>
-                  خبرم کن (به‌زودی)
-                </Button>
+                <NotifyStockButton productId={p.id} productHref={p.href} />
               </>
             ) : (
               <>
@@ -320,7 +319,11 @@ export default async function ProductPage({ params, searchParams }: Props) {
         ) : (
           <Price toman={p.priceToman} oldToman={p.oldPriceToman} />
         )}
-        {!out && <ProductBuy productId={p.id} maxQuantity={p.stockCount} compact />}
+        {out ? (
+          <NotifyStockButton productId={p.id} productHref={p.href} compact />
+        ) : (
+          <ProductBuy productId={p.id} maxQuantity={p.stockCount} compact />
+        )}
       </div>
 
       {/* in-page tabs: always the same five, sticky while scrolling (desktop) */}

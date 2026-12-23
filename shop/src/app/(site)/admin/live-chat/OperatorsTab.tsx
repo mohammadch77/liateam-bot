@@ -237,8 +237,8 @@ export function OperatorsTab({ isAdmin }: { isAdmin: boolean }) {
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <a
-                href="/downloads/avina-support.apk"
-                download="avina-support.apk"
+                href="/downloads/lumina-support.apk"
+                download="lumina-support.apk"
                 className={s.miniBtn}
                 style={{
                   display: 'inline-flex',
@@ -249,7 +249,7 @@ export function OperatorsTab({ isAdmin }: { isAdmin: boolean }) {
                   borderColor: 'transparent',
                 }}
               >
-                ⬇ دانلود فایل APK اندروید
+                ⬇ دانلود فایل APK پشتیبانی لومینا (نسخه جدید)
               </a>
             </div>
           </div>

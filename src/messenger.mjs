@@ -317,7 +317,7 @@ async function saveSchedule(chat, key, value) {
 }
 
 const HELP = [
-  'ℹ️ راهنمای ربات لیاتیم', T.LINE,
+  'ℹ️ راهنمای ربات همگام‌سازی لومینا (LuminaCare)', T.LINE,
   `${BTN.status} — سلامت ربات، زمان اجرای بعدی و خلاصه‌ی موجودی`,
   `${BTN.changes} — هر تغییری که در قیمت و موجودی دیده شده`,
   `${BTN.search} — یا فقط اسم/کد محصول را بنویسید؛ عکس، قیمت و موجودی را می‌فرستم`,
@@ -340,7 +340,7 @@ async function onMessage(client, msg) {
     const code = fa2en(text.replace(/^\/start\s*/, '')).replace(/\D/g, '');
     if (code.length === 6) return tryLink(client, msg, code);
     return send(client, msg.chat.id,
-      '👋 سلام! این ربات خصوصی سامانه‌ی همگام‌سازی لیاتیم است.\n\nبرای اتصال، کد ۶ رقمی‌ای را که از پنل مدیریت گرفته‌اید همین‌جا بفرستید.');
+      '👋 سلام! این ربات خصوصی سامانه‌ی همگام‌سازی و سفارش‌های فروشگاه لومینا (LuminaCare) است.\n\nبرای اتصال، کد ۶ رقمی‌ای را که از پنل مدیریت گرفته‌اید همین‌جا بفرستید.');
   }
   if (text.startsWith('/start') || text === '/menu') {
     return send(client, chat.chat_id, `سلام ${chat.display_name} 👋\nاز دکمه‌های پایین استفاده کنید یا اسم محصول را بنویسید.`, { reply_markup: mainKeyboard(chat) });

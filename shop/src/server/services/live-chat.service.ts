@@ -51,7 +51,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function operatorDisplayName(user: CurrentUser): string {
   const name = user.fullName?.trim();
-  return name ? sanitizeChatText(name, 80) : 'پشتیبان آوینا';
+  return name ? sanitizeChatText(name, 80) : 'پشتیبان لومینا';
 }
 
 function safeUrl(raw: unknown): string | null {
@@ -665,7 +665,7 @@ export const liveChatService = {
 
     const cleanSettings: ChatWidgetSettings = {
       enabled: Boolean(input.settings.enabled),
-      widgetTitle: sanitizeChatText(input.settings.widgetTitle || 'پشتیبانی آنلاین آوینا', 80),
+      widgetTitle: sanitizeChatText(input.settings.widgetTitle || 'پشتیبانی آنلاین لومینا', 80),
       welcomeMessage: sanitizeChatText(input.settings.welcomeMessage || '', 500),
       offlineMessage: sanitizeChatText(input.settings.offlineMessage || '', 500),
       position: input.settings.position === 'bottom_right' ? 'bottom_right' : 'bottom_left',

@@ -2,13 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
-  title: 'پشتیبانی آنلاین آوینا',
-  description: 'اپلیکیشن اختصاصی اپراتورهای پشتیبانی آنلاین فروشگاه آوینا',
+  title: 'پشتیبانی آنلاین لومینا',
+  description: 'اپلیکیشن اختصاصی اپراتورهای پشتیبانی آنلاین فروشگاه لومینا (LuminaCare)',
   manifest: '/support-app/manifest.webmanifest',
   robots: { index: false, follow: false },
   appleWebApp: {
     capable: true,
-    title: 'پشتیبانی آوینا',
+    title: 'پشتیبانی لومینا',
     statusBarStyle: 'black-translucent',
   },
   icons: {

@@ -98,7 +98,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        s.setUserAgentString(s.getUserAgentString() + " AvinaSupportAPK/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " LuminaSupportAPK/1.1");
 
         webView.addJavascriptInterface(new Bridge(), "AvinaAndroidBridge");
 
@@ -216,7 +216,7 @@ public class MainActivity extends Activity {
             EditText urlEt = new EditText(this);
             urlEt.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
             urlEt.setText(AppPrefs.getServerUrl(this));
-            urlEt.setHint("https://yourdomain.com");
+            urlEt.setHint("https://www.luminacare.ir");
 
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
@@ -224,7 +224,7 @@ public class MainActivity extends Activity {
             box.addView(urlEt);
 
             new AlertDialog.Builder(this)
-                .setTitle("آدرس سرور پشتیبانی آوینا")
+                .setTitle("آدرس سرور پشتیبانی لومینا")
                 .setMessage("پس از انتقال سایت به دامنه جدید، آدرس جدید را اینجا وارد کنید:")
                 .setView(box)
                 .setPositiveButton("ذخیره و اتصال", (d, w) -> {
@@ -303,6 +303,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void sendTestNativeNotification() {
             runOnUiThread(() -> SupportPushService.showTestNotification(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        public void playAlertSound() {
+            runOnUiThread(() -> SupportPushService.playChimeNow(MainActivity.this));
         }
     }
 }

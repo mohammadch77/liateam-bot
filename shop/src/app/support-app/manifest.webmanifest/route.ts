@@ -5,9 +5,9 @@ export const dynamic = 'force-dynamic';
 export function GET() {
   const manifest = {
     id: '/support-app',
-    name: 'پشتیبانی آنلاین آوینا',
-    short_name: 'پشتیبانی آوینا',
-    description: 'اپلیکیشن اختصاصی پاسخ‌گویی آنلاین اپراتورهای آوینا',
+    name: 'پشتیبانی آنلاین لومینا',
+    short_name: 'پشتیبانی لومینا',
+    description: 'اپلیکیشن اختصاصی پاسخ‌گویی آنلاین اپراتورهای لومینا (LuminaCare)',
     start_url: '/support-app',
     scope: '/support-app',
     display: 'standalone',

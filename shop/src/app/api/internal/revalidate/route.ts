@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { dataChanged } from '@/server/cache-events';
 import { healthService } from '@/server/services/health.service';
+import { notificationService } from '@/server/services/notification.service';
 import { z } from 'zod';
 import { getConfig } from '@/lib/config';
 import { logger } from '@/lib/logger';
@@ -77,6 +78,7 @@ export async function POST(req: Request) {
   // the shop's own short caches (prices, packs, best sellers) too
   dataChanged();
   await healthService.recordRevalidate(); // «آخرین revalidate» in the panel
+  await notificationService.processRestockedAlerts().catch(() => {});
   logger.info('revalidate.done', { count: done.length });
   return Response.json({ ok: true, revalidated: done });
 }

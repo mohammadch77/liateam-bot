@@ -601,110 +601,116 @@ export function LiveChatPanel({
   };
 
   return (
-    <div className={s.shell} style={appMode ? { paddingBottom: 74 } : undefined} data-admin-live-chat>
-      {/* Top Bar */}
-      <div className={s.topBar} style={appMode ? { padding: '10px 12px' } : undefined}>
-        {!appMode && (
-          <div className={s.topTitleWrap}>
-            <h1 className={s.topTitle}>
-              <Icon name="support_agent" size={24} />
-              پشتیبانی آنلاین مشتریان
-            </h1>
-            <p className={s.topSub}>
-              پاسخ‌گویی زنده، مشاهده صفحه فعلی مشتریان، پاسخ‌های آماده (/)، انتقال گفتگو و تنظیم فرم پیش از چت
-            </p>
-          </div>
-        )}
+    <div className={s.shell} style={appMode ? { paddingBottom: 74, gap: 10 } : undefined} data-admin-live-chat>
+      {/* Top Bar & Workspace Tabs — desktop admin only (mobile appMode uses bottom navigation) */}
+      {!appMode && (
+        <>
+          <div className={s.topBar}>
+            <div className={s.topTitleWrap}>
+              <h1 className={s.topTitle}>
+                <Icon name="support_agent" size={24} />
+                پشتیبانی آنلاین مشتریان
+              </h1>
+              <p className={s.topSub}>
+                پاسخ‌گویی زنده، مشاهده صفحه فعلی مشتریان، پاسخ‌های آماده (/)، انتقال گفتگو و تنظیم فرم پیش از چت
+              </p>
+            </div>
 
-        <div className={s.topControls}>
-          <div className={s.presenceGroup} role="group" aria-label="وضعیت آنلاین پشتیبان">
-            {([
-              ['online', 'آنلاین', s.dotOnline],
-              ['away', 'غیرفعال موقت', s.dotAway],
-              ['offline', 'آفلاین', s.dotOffline],
-            ] as const).map(([key, label, dotClass]) => (
+            <div className={s.topControls}>
+              <div className={s.presenceGroup} role="group" aria-label="وضعیت آنلاین پشتیبان">
+                {([
+                  ['online', 'آنلاین', s.dotOnline],
+                  ['away', 'غیرفعال موقت', s.dotAway],
+                  ['offline', 'آفلاین', s.dotOffline],
+                ] as const).map(([key, label, dotClass]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`${s.presenceBtn} ${presence === key ? s.presenceActive : ''}`}
+                    onClick={() => void changePresence(key)}
+                  >
+                    <span className={`${s.dot} ${dotClass}`} />
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <button
-                key={key}
                 type="button"
-                className={`${s.presenceBtn} ${presence === key ? s.presenceActive : ''}`}
-                onClick={() => void changePresence(key)}
+                className={`${s.soundBtn} ${soundOn ? s.soundBtnActive : ''}`}
+                onClick={() => {
+                  const next = !soundOn;
+                  setSoundOn(next);
+                  if (next) playChatChime('operator');
+                }}
               >
-                <span className={`${s.dot} ${dotClass}`} />
-                {label}
+                {soundOn ? '🔔 صدای اعلان روشن' : '🔕 صدای اعلان خاموش'}
               </button>
-            ))}
+            </div>
           </div>
 
-          <button
-            type="button"
-            className={`${s.soundBtn} ${soundOn ? s.soundBtnActive : ''}`}
-            onClick={() => setSoundOn((v) => !v)}
-          >
-            {soundOn ? '🔔 صدای اعلان روشن' : '🔕 صدای اعلان خاموش'}
-          </button>
-        </div>
-      </div>
+          {/* Main Workspace Tabs */}
+          <div className={s.navTabs} role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'inbox'}
+              className={`${s.navTab} ${tab === 'inbox' ? s.navTabActive : ''}`}
+              onClick={() => setTab('inbox')}
+              data-lc-tab="inbox"
+            >
+              صندوق گفتگوها
+              {counts.unreadTotal + counts.pending > 0 && (
+                <span className={s.tabBadge}>{toFaDigits(counts.unreadTotal || counts.pending)}</span>
+              )}
+            </button>
 
-      {/* Main Workspace Tabs */}
-      <div className={s.navTabs} role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'inbox'}
-          className={`${s.navTab} ${tab === 'inbox' ? s.navTabActive : ''}`}
-          onClick={() => setTab('inbox')}
-          data-lc-tab="inbox"
-        >
-          صندوق گفتگوها
-          {counts.unreadTotal + counts.pending > 0 && (
-            <span className={s.tabBadge}>{toFaDigits(counts.unreadTotal || counts.pending)}</span>
-          )}
-        </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'visitors'}
+              className={`${s.navTab} ${tab === 'visitors' ? s.navTabActive : ''}`}
+              onClick={() => setTab('visitors')}
+              data-lc-tab="visitors"
+            >
+              بازدیدکنندگان آنلاین ({toFaDigits(onlineVisitors.length)})
+            </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'visitors'}
-          className={`${s.navTab} ${tab === 'visitors' ? s.navTabActive : ''}`}
-          onClick={() => setTab('visitors')}
-          data-lc-tab="visitors"
-        >
-          بازدیدکنندگان آنلاین ({toFaDigits(onlineVisitors.length)})
-        </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'canned'}
+              className={`${s.navTab} ${tab === 'canned' ? s.navTabActive : ''}`}
+              onClick={() => setTab('canned')}
+              data-lc-tab="canned"
+            >
+              پاسخ‌های آماده ({toFaDigits(canned.length)})
+            </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'canned'}
-          className={`${s.navTab} ${tab === 'canned' ? s.navTabActive : ''}`}
-          onClick={() => setTab('canned')}
-          data-lc-tab="canned"
-        >
-          پاسخ‌های آماده ({toFaDigits(canned.length)})
-        </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'operators'}
+              className={`${s.navTab} ${tab === 'operators' ? s.navTabActive : ''}`}
+              onClick={() => setTab('operators')}
+              data-lc-tab="operators"
+            >
+              اپراتورها و اپلیکیشن
+            </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'operators'}
-          className={`${s.navTab} ${tab === 'operators' ? s.navTabActive : ''}`}
-          onClick={() => setTab('operators')}
-          data-lc-tab="operators"
-        >
-          اپراتورها و اپلیکیشن
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'settings'}
-          className={`${s.navTab} ${tab === 'settings' ? s.navTabActive : ''}`}
-          onClick={() => setTab('settings')}
-          data-lc-tab="settings"
-        >
-          تنظیمات و فرم پیش از چت
-        </button>
-      </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'settings'}
+              className={`${s.navTab} ${tab === 'settings' ? s.navTabActive : ''}`}
+              onClick={() => setTab('settings')}
+              data-lc-tab="settings"
+            >
+              تنظیمات و فرم پیش از چت
+            </button>
+          </div>
+        </>
+      )}
 
       {error && <Alert tone="danger">{error}</Alert>}
 
@@ -1136,7 +1142,7 @@ export function LiveChatPanel({
                     <div className={s.kvRow}>
                       <span className={s.kvLabel}>نوع کاربر</span>
                       <span className={s.kvVal}>
-                        {activeConv.visitor.userId ? 'مشتری عضو آوینا' : 'بازدیدکننده مهمان'}
+                        {activeConv.visitor.userId ? 'مشتری عضو لومینا' : 'بازدیدکننده مهمان'}
                       </span>
                     </div>
                     <div className={s.kvRow}>
@@ -1147,7 +1153,7 @@ export function LiveChatPanel({
 
                   {recentOrders.length > 0 && (
                     <div className={s.visitorSection}>
-                      <div className={s.visitorSectionTitle}>سفارش‌های اخیر مشتری در آوینا</div>
+                      <div className={s.visitorSectionTitle}>سفارش‌های اخیر مشتری در لومینا</div>
                       {recentOrders.map((ord) => (
                         <Link key={ord.number} href={`/admin/orders/${ord.number}`} className={s.orderChip}>
                           <span>{ord.number}</span>
@@ -1230,15 +1236,51 @@ export function LiveChatPanel({
 
       {/* TAB 5: SETTINGS & PRE-CHAT FORM */}
       {tab === 'settings' && (
-        <SettingsTab
-          initialSettings={settings}
-          initialPreChatFields={preChatFields}
-          isAdmin={initial.currentOperator.isAdmin}
-          onSaved={(nextSettings, nextFields) => {
-            setSettings(nextSettings);
-            setPreChatFields(nextFields);
-          }}
-        />
+        <>
+          {appMode && (
+            <div className={s.topBar} style={{ padding: '12px 14px' }}>
+              <div className={s.topControls} style={{ width: '100%', justifyContent: 'space-between' }}>
+                <div className={s.presenceGroup} role="group" aria-label="وضعیت آنلاین پشتیبان">
+                  {([
+                    ['online', 'آنلاین', s.dotOnline],
+                    ['away', 'غیرفعال موقت', s.dotAway],
+                    ['offline', 'آفلاین', s.dotOffline],
+                  ] as const).map(([key, label, dotClass]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`${s.presenceBtn} ${presence === key ? s.presenceActive : ''}`}
+                      onClick={() => void changePresence(key)}
+                    >
+                      <span className={`${s.dot} ${dotClass}`} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className={`${s.soundBtn} ${soundOn ? s.soundBtnActive : ''}`}
+                  onClick={() => {
+                    const next = !soundOn;
+                    setSoundOn(next);
+                    if (next) playChatChime('operator');
+                  }}
+                >
+                  {soundOn ? '🔔 صدای اعلان روشن' : '🔕 صدای اعلان خاموش'}
+                </button>
+              </div>
+            </div>
+          )}
+          <SettingsTab
+            initialSettings={settings}
+            initialPreChatFields={preChatFields}
+            isAdmin={initial.currentOperator.isAdmin}
+            onSaved={(nextSettings, nextFields) => {
+              setSettings(nextSettings);
+              setPreChatFields(nextFields);
+            }}
+          />
+        </>
       )}
 
       {/* Standalone Mobile App Bottom Navigation */}

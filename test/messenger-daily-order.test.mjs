@@ -45,7 +45,7 @@ test('formatDailyReport summarizes sync health, catalog changes, and 24h shop or
     stale: false,
     now: new Date('2026-12-19T05:30:00Z'),
   });
-  assert.match(report, /گزارش روزانه‌ی سامانه/);
+  assert.match(report, /گزارش روزانه‌ی لومینا/);
   assert.match(report, /همگام‌سازی سالم و منظم است/);
   assert.match(report, /سفارش‌های ۲۴ ساعت گذشته/);
   assert.match(report, /تغییرات ۲۴ ساعت محصولات/);

@@ -35,7 +35,7 @@ export default async function PacksPage() {
           <div className={s.heroText}>
             <span className={s.kicker}>
               <span className={s.kickerDot} aria-hidden="true" />
-              پیشنهاد ویژه آوینا
+              پیشنهاد ویژه لومینا
             </span>
             <h1 id="packs-hero-title" className={s.title}>
               پک‌های کاربردی و <span className={s.titleAccent}>روتین‌های مراقبتی</span>
@@ -61,7 +61,7 @@ export default async function PacksPage() {
           <div className={s.heroVisual}>
             <Image
               src="/images/packs-banner.png"
-              alt="پک‌های کاربردی و روتین‌های مراقبتی آوینا"
+              alt="پک‌های کاربردی و روتین‌های مراقبتی لومینا"
               width={460}
               height={345}
               priority

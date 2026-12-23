@@ -250,7 +250,7 @@ export default async function HomePage() {
             <div className={s.bannerVisual}>
               <Image
                 src="/images/affiliate-banner.png"
-                alt="همکاری در فروش آوینا"
+                alt="همکاری در فروش لومینا"
                 width={480}
                 height={360}
                 sizes="(min-width: 1024px) 440px, (min-width: 768px) 340px, 90vw"

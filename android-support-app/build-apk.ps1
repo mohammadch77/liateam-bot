@@ -71,7 +71,7 @@ if (-not (Test-Path $keystore)) {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
-$finalApk = Join-Path $buildDir "avina-support.apk"
+$finalApk = Join-Path $buildDir "lumina-support.apk"
 & $javaExe -jar "$bt\lib\apksigner.jar" sign `
   --ks $keystore `
   --ks-key-alias "avina_support" `
@@ -86,6 +86,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $dlDir = Join-Path $root "..\shop\public\downloads"
 New-Item -ItemType Directory -Force -Path $dlDir | Out-Null
+Copy-Item -Force $finalApk (Join-Path $dlDir "lumina-support.apk")
 Copy-Item -Force $finalApk (Join-Path $dlDir "avina-support.apk")
 $sizeKb = [math]::Round((Get-Item $finalApk).Length / 1024, 1)
-Write-Host "SUCCESS! Built & signed APK ($sizeKb KB) -> $dlDir\avina-support.apk"
+Write-Host "SUCCESS! Built & signed APK ($sizeKb KB) -> $dlDir\lumina-support.apk"

@@ -50,7 +50,7 @@ export function SeoScorePanel({
         <span className={s.muted} style={{ fontSize: 11, fontWeight: 700 }}>
           پیش‌نمایش نمایش در گوگل (SERP):
         </span>
-        <span className={s.serpUrl}>https://avina.ir/blog/{previewSlug || 'article-slug'}</span>
+        <span className={s.serpUrl}>https://www.luminacare.ir/blog/{previewSlug || 'article-slug'}</span>
         <span className={s.serpTitle}>{previewTitle || 'عنوان متا مقاله در نتایج گوگل'}</span>
         <span className={s.serpDesc}>
           {previewDescription || 'توضیحات متا دیسکریپشن در این قسمت زیر عنوان مقاله در گوگل نمایش داده می‌شود...'}

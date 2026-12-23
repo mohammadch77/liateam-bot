@@ -9,10 +9,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('push', (event) => {
   let data = {
-    title: 'پشتیبانی آنلاین آوینا',
+    title: 'پشتیبانی آنلاین لومینا',
     body: 'پیام جدیدی دریافت شد.',
     url: '/support-app',
-    tag: 'avina-support',
+    tag: 'lumina-support',
   };
   try {
     if (event.data) {
