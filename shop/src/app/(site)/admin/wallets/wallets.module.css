@@ -1,0 +1,540 @@
+/* Admin Wallets Management Module — LuminaCare Design System */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.headerCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+}
+
+.titleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* KPI Grid */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1199px) {
+  .kpiGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kpiCard {
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kpiCardPrimary {
+  background: linear-gradient(135deg, #fff5f8 0%, #ffffff 100%);
+  border-color: var(--color-blush-2);
+}
+
+.kpiLabel {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-muted);
+}
+
+.kpiValue {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--color-ink);
+  font-feature-settings: 'tnum';
+}
+
+.kpiValuePrimary {
+  color: var(--color-primary);
+}
+
+.kpiMeta {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+/* Workspace Tabs */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tabBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  color: var(--color-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);
+}
+
+.tabBtn:hover {
+  background: var(--color-surface-2);
+}
+
+.tabBtnActive {
+  background: var(--color-blush);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.tabCount {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  color: var(--color-ink-2);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tabBtnActive .tabCount {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+/* Card & Filter Toolbar */
+.panel {
+  border-radius: var(--radius-panel);
+  background: var(--color-white);
+  border: 1px solid var(--color-line);
+  overflow: hidden;
+}
+
+.toolbar {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--color-surface);
+}
+
+.filterGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  color: var(--color-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chipActive {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.input,
+.select {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--color-line-strong);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-size: 12.5px;
+  font-family: inherit;
+  outline: none;
+}
+
+.input:focus,
+.select:focus {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-focus-field);
+}
+
+/* Responsive Table */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  text-align: right;
+  padding: 11px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-line-soft);
+  vertical-align: middle;
+}
+
+.table tr:hover td {
+  background: #fcf9fa;
+}
+
+.userCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.userName {
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+.userSub {
+  font-size: 11.5px;
+  color: var(--color-muted);
+  font-feature-settings: 'tnum';
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badgeRegular {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.badgeAffiliate {
+  background: var(--color-blush);
+  color: var(--color-primary);
+}
+
+.badgeReferred {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.badgeCredit {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.badgeDebit {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.balance {
+  font-weight: 800;
+  font-size: 13.5px;
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+
+.balancePos {
+  color: #047857;
+}
+
+.balanceZero {
+  color: var(--color-muted);
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.actionBtn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--color-primary);
+  background: var(--color-blush);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.actionBtn:hover {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+.linkBtn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  color: var(--color-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Affiliate Groups Accordion Cards */
+.groupList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.groupCard {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--color-white);
+}
+
+.groupHead {
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.groupStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 12.5px;
+}
+
+.subList {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+/* Modal Drawer for Adjust + Ledger */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(24, 18, 28, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modalCard {
+  width: min(640px, 100%);
+  max-height: 90dvh;
+  background: var(--color-white);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--color-line);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modalHead {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--color-surface);
+}
+
+.modalBody {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.summaryStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .summaryStrip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summaryBox {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dirToggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dirBtn {
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.dirCreditActive {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #047857;
+}
+
+.dirDebitActive {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #b91c1c;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.presetBtn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.presetBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.ledgerList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ledgerItem {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-line-soft);
+  background: var(--color-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 13px;
+}

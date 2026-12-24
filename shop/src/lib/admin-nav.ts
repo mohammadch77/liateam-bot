@@ -18,6 +18,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { href: '/admin/live-chat', label: 'پشتیبانی آنلاین', icon: 'support_agent', count: 'liveChat', support: true },
   { href: '/admin/crm', label: 'مشتریان و CRM', icon: 'person' },
   { href: '/admin/orders', label: 'سفارش‌ها', icon: 'shopping_bag', count: 'attention', support: true },
+  { href: '/admin/wallets', label: 'کیف پول‌ها', icon: 'account_balance_wallet' },
   { href: '/admin/withdrawals', label: 'برداشت‌ها', icon: 'account_balance_wallet', count: 'withdrawals' },
   { href: '/admin/commissions', label: 'پورسانت‌ها', icon: 'trending_up', count: 'commissions' },
   { href: '/admin/affiliates', label: 'همکاران و درخواست‌ها', icon: 'verified', count: 'affiliates' },

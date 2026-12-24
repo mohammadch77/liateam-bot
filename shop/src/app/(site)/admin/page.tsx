@@ -91,8 +91,14 @@ export default async function AdminPage() {
     {
       href: '/admin/crm',
       title: 'مشتریان و CRM',
-      desc: 'مدیریت مشتریان عادی، کیف پول، همکاران و زیرمجموعه‌ها',
+      desc: 'مدیریت مشتریان عادی، همکاران در فروش و زیرمجموعه‌ها',
       icon: 'person',
+    },
+    {
+      href: '/admin/wallets',
+      title: 'کیف پول‌ها',
+      desc: 'مدیریت موجودی، شارژ و کسر و تراکنش مشتریان، همکاران و زیرمجموعه‌ها',
+      icon: 'account_balance_wallet',
     },
     {
       href: '/admin/live-chat',
