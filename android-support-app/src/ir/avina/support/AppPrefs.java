@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 public final class AppPrefs {
     private static final String PREF = "avina_support_prefs";
-    public static final String DEFAULT_SERVER_URL = "https://193.242.208.208:8444";
+    public static final String DEFAULT_SERVER_URL = "https://www.luminacare.ir";
 
     private static SharedPreferences prefs(Context ctx) {
         return ctx.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
@@ -16,6 +16,11 @@ public final class AppPrefs {
         if (raw == null || raw.trim().isEmpty()) return DEFAULT_SERVER_URL;
         raw = raw.trim();
         while (raw.endsWith("/")) raw = raw.substring(0, raw.length() - 1);
+        // Auto-migrate phones upgrading from the old staging IP to the production domain
+        if (raw.contains("://193.242.208.208")) {
+            setServerUrl(ctx, DEFAULT_SERVER_URL);
+            return DEFAULT_SERVER_URL;
+        }
         return raw;
     }
 
